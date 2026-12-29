@@ -1,0 +1,6 @@
+{
+  "name": "Big Break",
+  "description": "A text-based acting and life simulation game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

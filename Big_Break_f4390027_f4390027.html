@@ -1,0 +1,1034 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Big Break</title>
+<meta name="claude:search" content="A text-based acting life sim. Start as a talented child, train, audition for films, join franchises and age up through a career with budgets, box office and awards. An alternate universe using real film titles.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f1fa;--card:#fff;--ink:#24183d;--soft:#6d6387;--top:#3b1f63;--topink:#fff;--go:#ffc233;--line:#ddd6ee;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#171022;--card:#241a35;--ink:#f1ecfb;--soft:#aa9fc4;--top:#4a2a78;--line:#3a2d52}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 'Bricolage Grotesque',system-ui,sans-serif;display:flex;flex-direction:column;max-width:520px;margin:auto}
+header{background:var(--top);color:var(--topink);padding:10px 14px;display:flex;justify-content:space-between}
+header b{font-size:18px}
+#log{flex:1;overflow:auto;padding:8px 14px}
+#log h3{margin:12px 0 4px;color:var(--soft);font-size:14px}
+#log p{margin:4px 0}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px}
+button{font:600 13px 'Bricolage Grotesque',system-ui,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 4px}
+#age{background:var(--go);color:#24183d;font-size:16px;font-weight:800}
+#stats{padding:4px 14px 10px;display:grid;grid-template-columns:60px 1fr 30px;gap:3px 8px;font-size:13px;align-items:center}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--go)}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;width:min(88vw,440px);max-height:80%;padding:14px}
+dialog::backdrop{background:#0008}
+dialog button{display:block;width:100%;text-align:left;padding:10px;margin-top:8px}
+small{color:var(--soft);display:block;font-weight:400}
+#face{font-size:36px;margin-right:8px}header{align-items:center;background:linear-gradient(120deg,var(--top),#b0307a)}header div{flex:1}#cash{color:#ffd666;font-size:19px}
+#log p{background:var(--card);border-radius:12px;padding:8px 10px;border-left:4px solid var(--line)}#log p.film{border-left-color:var(--go);font-size:16px}
+nav button{font-size:12px}nav button::before{display:block;font-size:22px;content:attr(data-i)}#age{border-radius:50%;aspect-ratio:1;align-self:center}
+#stats{grid-template-columns:100px 1fr 30px}.bar{height:12px}
+#face{cursor:pointer}#face svg{display:block;width:54px;height:54px}dialog svg{display:block;width:130px;height:130px;margin:auto}
+dialog{margin:auto auto 0;width:100%;max-width:520px;box-sizing:border-box;border-radius:22px 22px 0 0}
+dialog[open]{animation:up .3s cubic-bezier(.2,.9,.3,1.15)}dialog[open] button{animation:in .3s backwards}dialog button:nth-of-type(2){animation-delay:.05s}dialog button:nth-of-type(3){animation-delay:.1s}dialog button:nth-of-type(n+4){animation-delay:.15s}
+dialog.still,dialog.still button{animation:none!important}
+button{transition:transform .12s}button:active{transform:scale(.92)}#log p:last-child{animation:in .35s}
+@keyframes up{from{transform:translateY(100%)}}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><span id="face" role="button" aria-label="Edit face" onclick="edit()"></span><div><b id="who"></b><small id="sub" style="color:#d9ccf2"></small></div><b id="cash"></b></header>
+<div id="log"></div>
+<nav><button data-i="🎭" onclick="train()">Train</button><button data-i="🎬" onclick="auditions()">Auditions</button><button id="age" onclick="ageUp()">Age +</button><button data-i="🏆" onclick="career()">Career</button><button data-i="🏡" onclick="life()">Life</button></nav>
+<div id="stats"></div>
+<dialog id="d"></dialog>
+<script>
+const F=(t,d,c,a,z,b,q,f,x)=>({t,d,c,a,z,b,q,f,x});
+// title, director, co-star, min age, max age, budget $m, script quality, fame needed, one-off role
+const FILMS=[
+F('E.T.','Steven Spielberg','Drew Barrymore',7,13,80,92,0),
+F('Home Alone','Chris Columbus','Joe Pesci',7,12,60,75,0),
+F('The Florida Project','Sean Baker','Willem Dafoe',6,10,2,90,0),
+F('Aftersun','Charlotte Wells','Paul Mescal',9,13,2,92,0),
+F('Paddington 2','Paul King','Hugh Grant',6,16,55,94,5),
+F('The Sixth Sense','M. Night Shyamalan','Bruce Willis',8,13,55,86,8),
+F('Jurassic Park','Steven Spielberg','Sam Neill',8,15,190,88,10),
+F('Hamnet','Chloé Zhao','Jessie Buckley',8,14,30,90,5),
+F('Whiplash','Damien Chazelle','J.K. Simmons',17,27,4,94,5),
+F('Moonlight','Barry Jenkins','Mahershala Ali',16,30,4,95,5),
+F('Weapons','Zach Cregger','Julia Garner',18,60,38,84,12),
+F('La Bola Negra','Los Javis','Glenn Close',18,45,20,85,10),
+F('Sinners','Ryan Coogler','Hailee Steinfeld',20,55,90,93,28),
+F('Marty Supreme','Josh Safdie','Gwyneth Paltrow',19,35,70,88,30),
+F('La La Land','Damien Chazelle','Emma Stone',20,45,40,90,25),
+F('Parasite','Bong Joon Ho','Song Kang-ho',18,50,15,97,18),
+F('Werwulf','Robert Eggers','Lily-Rose Depp',20,60,70,83,25),
+F('Digger','Alejandro G. Iñárritu','Sandra Hüller',30,75,125,78,55),
+F('Project Hail Mary','Lord & Miller','Sandra Hüller',24,55,200,88,50),
+F('One Battle After Another','Paul Thomas Anderson','Teyana Taylor',25,65,150,95,50),
+F('The Odyssey','Christopher Nolan','Zendaya',25,55,250,90,60),
+F('Interstellar','Christopher Nolan','Anne Hathaway',27,55,165,91,45),
+F('Gladiator','Ridley Scott','Connie Nielsen',22,50,165,86,40),
+F('The Godfather','Francis Ford Coppola','Marlon Brando',22,45,90,99,35),
+F('The Dark Knight (the Joker)','Christopher Nolan','Christian Bale',22,55,185,95,40,1)];
+`Matilda|Danny DeVito|Rhea Perlman|6|11|36|80|0
+Mrs. Doubtfire|Chris Columbus|Robin Williams|6|14|50|76|5
+The Parent Trap|Nancy Meyers|Dennis Quaid|9|13|40|75|0
+School of Rock|Richard Linklater|Jack Black|9|13|45|86|0
+Billy Elliot|Stephen Daldry|Julie Walters|10|14|12|88|0
+Kes|Ken Loach|Colin Welland|12|16|3|93|0
+The Goonies|Richard Donner|Josh Brolin|9|15|60|80|0
+Stand By Me|Rob Reiner|Kiefer Sutherland|11|15|18|91|0
+Room|Lenny Abrahamson|Brie Larson|6|10|13|90|0
+Lion|Garth Davis|Dev Patel|6|9|12|86|0
+Belfast|Kenneth Branagh|Judi Dench|8|12|25|83|0
+Jojo Rabbit|Taika Waititi|Scarlett Johansson|9|13|20|85|0
+Little Miss Sunshine|Dayton & Faris|Steve Carell|6|10|10|89|0
+Pan's Labyrinth|Guillermo del Toro|Sergi López|9|13|20|95|0
+Cinema Paradiso|Giuseppe Tornatore|Philippe Noiret|7|11|8|95|0
+Minari|Lee Isaac Chung|Steven Yeun|6|10|2|90|0
+The Kid Who Would Be King|Joe Cornish|Rebecca Ferguson|10|15|60|70|0
+Hugo|Martin Scorsese|Ben Kingsley|10|14|170|84|8
+The Jungle Book|Jon Favreau|Idris Elba|8|12|175|80|8
+Big Fish|Tim Burton|Ewan McGregor|8|12|70|80|5
+Charlie and the Chocolate Factory|Tim Burton|Johnny Depp|9|13|150|74|10
+Where the Wild Things Are|Spike Jonze|Catherine Keener|8|12|100|76|5
+Paper Moon|Peter Bogdanovich|Ryan O'Neal|7|11|3|90|0
+A Monster Calls|J.A. Bayona|Felicity Jones|10|14|43|84|0
+Iron Boy|Louis Clichy|Original voice cast|8|14|10|80|0
+Wonka|Paul King|Olivia Colman|18|28|125|78|20
+About a Boy|Weitz brothers|Hugh Grant|10|13|30|84|0
+The Shining|Stanley Kubrick|Jack Nicholson|6|9|50|94|5
+It|Andy Muschietti|Bill Skarsgård|11|16|40|78|0
+Super 8|J.J. Abrams|Elle Fanning|12|15|50|77|0
+Coraline (voice)|Henry Selick|Dakota Fanning|7|14|65|87|0
+The Iron Giant (voice)|Brad Bird|Vin Diesel|7|12|70|91|0
+Up (voice)|Pete Docter|Ed Asner|7|12|175|93|0
+Coco (voice)|Lee Unkrich|Gael García Bernal|10|14|200|92|0
+Stuart Little|Rob Minkoff|Geena Davis|7|11|130|64|0
+Nanny McPhee|Kirk Jones|Emma Thompson|7|14|25|70|0
+Oliver!|Carol Reed|Ron Moody|8|12|20|85|0
+True Grit|Coen brothers|Jeff Bridges|13|16|38|90|8
+Lady Bird|Greta Gerwig|Laurie Metcalf|16|22|10|93|5
+Boyhood|Richard Linklater|Ethan Hawke|12|18|4|89|0
+The Perks of Being a Wallflower|Stephen Chbosky|Emma Watson|16|22|13|82|5
+Dead Poets Society|Peter Weir|Robin Williams|15|20|16|89|5
+Superbad|Greg Mottola|Jonah Hill|17|23|20|81|5
+Mean Girls|Mark Waters|Rachel McAdams|16|21|18|80|5
+The Breakfast Club|John Hughes|Molly Ringwald|15|21|5|86|0
+Back to the Future|Robert Zemeckis|Christopher Lloyd|16|24|60|95|15
+Romeo + Juliet|Baz Luhrmann|Claire Danes|17|23|20|77|12
+Dazed and Confused|Richard Linklater|Matthew McConaughey|16|22|7|85|0
+Eighth Grade|Bo Burnham|Josh Hamilton|12|15|2|90|0
+Call Me by Your Name|Luca Guadagnino|Michael Stuhlbarg|18|24|4|91|10
+Good Will Hunting|Gus Van Sant|Robin Williams|19|28|16|92|12
+The Social Network|David Fincher|Andrew Garfield|19|30|40|95|20
+Baby Driver|Edgar Wright|Jamie Foxx|19|30|34|83|18
+Dunkirk|Christopher Nolan|Mark Rylance|18|28|150|90|15
+1917|Sam Mendes|George MacKay|18|28|95|89|15
+Elvis|Baz Luhrmann|Tom Hanks|22|35|85|78|28
+Challengers|Luca Guadagnino|Zendaya|22|34|55|86|25
+Anora|Sean Baker|Yura Borisov|21|32|6|91|8
+Drive|Nicolas Winding Refn|Carey Mulligan|24|40|15|85|20
+Fight Club|David Fincher|Brad Pitt|24|40|65|92|30
+Pulp Fiction|Quentin Tarantino|Samuel L. Jackson|24|55|8|96|15
+Goodfellas|Martin Scorsese|Robert De Niro|24|45|25|97|25
+Heat|Michael Mann|Al Pacino|30|65|60|91|45
+The Departed|Martin Scorsese|Jack Nicholson|25|45|90|92|40
+Taxi Driver|Martin Scorsese|Jodie Foster|24|40|2|95|10
+The Matrix|The Wachowskis|Keanu Reeves|22|45|100|91|30
+Die Hard|John McTiernan|Alan Rickman|28|50|80|88|30
+Top Gun: Maverick|Joseph Kosinski|Miles Teller|35|60|177|88|60
+Mad Max: Fury Road|George Miller|Charlize Theron|25|48|185|94|40
+The Revenant|Alejandro G. Iñárritu|Tom Hardy|28|55|135|87|50
+Oppenheimer|Christopher Nolan|Emily Blunt|30|55|100|95|50
+Killers of the Flower Moon|Martin Scorsese|Lily Gladstone|30|60|200|89|55
+Barbie|Greta Gerwig|Margot Robbie|24|48|145|86|40
+Titanic|James Cameron|Kate Winslet|19|32|320|89|35
+Avatar|James Cameron|Zoe Saldaña|22|40|350|80|30
+Blade Runner 2049|Denis Villeneuve|Ana de Armas|27|50|180|90|45
+The Batman|Matt Reeves|Zoë Kravitz|24|40|200|85|40
+Superman|James Gunn|Rachel Brosnahan|23|36|225|80|30
+Joker|Todd Phillips|Robert De Niro|30|55|60|84|40
+No Country for Old Men|Coen brothers|Javier Bardem|25|65|25|95|25
+There Will Be Blood|Paul Thomas Anderson|Paul Dano|30|65|25|96|45
+The Grand Budapest Hotel|Wes Anderson|Ralph Fiennes|18|60|25|92|15
+Hereditary|Ari Aster|Toni Collette|16|30|10|87|0
+Get Out|Jordan Peele|Allison Williams|21|40|5|92|8
+Nosferatu|Robert Eggers|Willem Dafoe|20|50|50|83|20
+The Substance|Coralie Fargeat|Margaret Qualley|20|65|18|86|10
+The Brutalist|Brady Corbet|Felicity Jones|28|55|10|90|20
+Conclave|Edward Berger|Stanley Tucci|40|75|20|88|40
+The Holdovers|Alexander Payne|Da'Vine Joy Randolph|15|19|13|91|0
+The Father|Florian Zeller|Olivia Colman|65|90|6|94|40
+Logan|James Mangold|Dafne Keen|35|60|100|88|45
+Past Lives|Celine Song|Greta Lee|25|40|12|92|8
+Trainspotting|Danny Boyle|Robert Carlyle|20|32|3|91|0
+Shaun of the Dead|Edgar Wright|Nick Frost|22|40|6|90|0
+Hot Fuzz|Edgar Wright|Nick Frost|25|45|16|88|10
+This Is England|Shane Meadows|Stephen Graham|10|15|2|90|0
+Sing Street|John Carney|Jack Reynor|14|18|4|85|0
+The Hangover|Todd Phillips|Zach Galifianakis|26|45|35|78|15
+Anchorman|Adam McKay|Will Ferrell|25|50|30|76|15
+Forrest Gump|Robert Zemeckis|Robin Wright|22|50|110|90|30
+The Truman Show|Peter Weir|Ed Harris|25|48|100|93|30
+The Shawshank Redemption|Frank Darabont|Morgan Freeman|25|55|50|98|20`.split('\n').forEach(l=>{const[t,d,c,...n]=l.split('|');FILMS.push(F(t,d,c,...n.map(Number)))});
+const G=(n,a,z,f,len,films)=>({n,a,z,f,len,films});
+const FR=[
+G('Harry Potter',9,12,3,8,[["Philosopher's Stone",'Chris Columbus',130],['Chamber of Secrets','Chris Columbus',150],['Prisoner of Azkaban','Alfonso Cuarón',160],['Goblet of Fire','Mike Newell',200],['Order of the Phoenix','David Yates',220],['Half-Blood Prince','David Yates',250],['Deathly Hallows Part 1','David Yates',260],['Deathly Hallows Part 2','David Yates',270]]),
+G('The Hunger Games',15,22,18,4,[['The Hunger Games','Gary Ross',110],['Catching Fire','Francis Lawrence',150],['Mockingjay Part 1','Francis Lawrence',170],['Mockingjay Part 2','Francis Lawrence',190]]),
+G('Rocky',18,34,15,4,[['Rocky','John G. Avildsen',20],['Rocky II','Sylvester Stallone',45],['Rocky III','Sylvester Stallone',75],['Rocky IV','Sylvester Stallone',120]]),
+G('Mission: Impossible',24,48,45,3,[['Mission: Impossible','Brian De Palma',150],['Mission: Impossible 2','John Woo',190],['Mission: Impossible III','J.J. Abrams',220],['Ghost Protocol','Brad Bird',240],['Rogue Nation','Christopher McQuarrie',260],['Fallout','Christopher McQuarrie',290]]),
+G('The Chronicles of Narnia',8,14,0,3,[['The Lion, the Witch and the Wardrobe','Andrew Adamson',180],['Prince Caspian','Andrew Adamson',225],['The Voyage of the Dawn Treader','Michael Apted',155]]),
+G('Twilight',17,25,10,5,[['Twilight','Catherine Hardwicke',40],['New Moon','Chris Weitz',50],['Eclipse','David Slade',70],['Breaking Dawn Part 1','Bill Condon',110],['Breaking Dawn Part 2','Bill Condon',120]]),
+G('Spider-Man',17,27,20,3,[['Homecoming','Jon Watts',175],['Far From Home','Jon Watts',160],['No Way Home','Jon Watts',200]]),
+G('Star Wars',19,35,25,3,[['The Force Awakens','J.J. Abrams',300],['The Last Jedi','Rian Johnson',300],['The Rise of Skywalker','J.J. Abrams',350]]),
+G('Dune',20,32,35,3,[['Dune','Denis Villeneuve',165],['Dune: Part Two','Denis Villeneuve',190],['Dune: Part Three','Denis Villeneuve',200]]),
+G('John Wick',30,55,35,4,[['John Wick','Chad Stahelski',20],['Chapter 2','Chad Stahelski',40],['Chapter 3','Chad Stahelski',75],['Chapter 4','Chad Stahelski',100]]),
+G('James Bond',28,45,50,4,[['Casino Royale','Martin Campbell',150],['Quantum of Solace','Marc Forster',220],['Skyfall','Sam Mendes',220],['Spectre','Sam Mendes',300]]),
+G('Avengers',22,50,40,3,[['The Avengers','Joss Whedon',280],['Age of Ultron','Joss Whedon',330],['Infinity War','Russo brothers',360],['Endgame','Russo brothers',400]])];
+const $=i=>document.getElementById(i),R=n=>Math.random()*n,cl=v=>Math.max(0,Math.min(100,Math.round(v)));
+let S;
+const money=m=>{const d=Math.round(m*1e6),a=Math.abs(d),g=d<0?'-$':'$';return a<1e6?g+a.toLocaleString('en-US'):a<1e9?g+(+(a/1e6).toFixed(1))+'m':g+(+(a/1e9).toFixed(2))+'bn'};
+function say(t){S.log.push(me(t))}
+function me(t){return us(t.replace(/\bYou and ((?:my|your) [\w ]+?, [A-Z]\w+ [A-Z]\w+,|(?:my|your) \w+|[A-Z]\w+(?: [A-Z]\w+)?)/g,(m,a)=>a[0].toUpperCase()+a.slice(1)+' and I')
+.replace(/\b([Yy])ou(’|')re\b/g,'I’m').replace(/\b[Yy]ou(’|')ve\b/g,'I’ve').replace(/\bYou are\b/g,'I am').replace(/\b[Yy]ou were\b/g,'I was')
+.replace(/\b[Yy]ourself\b/g,'myself').replace(/\bYour\b/g,'My').replace(/\byour\b/g,'my')
+.replace(/\b(chased|gave|left|calls|called|named|lent|told|tells|thanked|slapped|confronted|accused|handed|reminds|reminded|suspects|booed|caught|asked|asks|paid|found|to|after|with|for|at|on|about|of|from|was) you\b/g,'$1 me')
+.replace(/\b[Yy]ou\b/g,'I'))}
+// wording for two people: us, we, our
+function us(t){return t.replace(/\b(gets|inspired|hands|dares|gives) I\b/g,'$1 me').replace(/\bbetween (I|me)\b/g,'between us')
+.replace(/\bI two\b/g,'We').replace(/\bI both\b/g,'We both').replace(/\bI’m official\b/g,'We’re official')
+.replace(/(spontaneous with [^.]+\. )I agreed/g,'$1We agreed').replace(/\bI agreed not to make it weird/g,'We agreed not to make it weird')
+.replace(/\bI spent the night together/g,'We spent the night together')
+.replace(/ and I\b[^.!?]*/g,m=>m.replace(/\bmy\b/g,'our'))}
+function start(){const n=['Alex','Jamie','Sam','Charlie','Jordan'][R(5)|0]+' '+['Reed','Hart','Cole','Bennett','Shaw'][R(5)|0];
+S={n,age:0,talent:35+R(20)|0,looks:40+R(40)|0,happy:80,fame:0,cash:0,agent:0,log:[],films:[],con:{},done:{},acts:0,worked:0,offers:null,wins:0};
+say('#Age 0');say(`You are ${n}. Your family says you were born performing. You have the acting talent.`);draw()}
+function draw(){$('who').textContent=S.n;$('face').innerHTML=face();const con=Object.keys(S.con)[0];$('sub').textContent=S.job?`Actor in ${S.job.t}`:con!=null?`Actor in ${FR[con].n}`:S.age<18?'Student':'Unemployed';$('cash').textContent=money(S.cash);
+$('log').innerHTML=S.log.map(l=>l[0]=='#'?`<h3>🎂 ${l.slice(1)}</h3>`:`<p class="${l.includes('🎬')?'film':''}">${l}</p>`).join('');$('log').scrollTop=1e9;
+$('stats').innerHTML=[['🎭 Talent',S.talent],['🔥 Looks',S.looks],['😀 Happiness',S.happy],['⭐ Fame',S.fame]].map(([n,v])=>`<span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><span>${v}</span>`).join('');
+try{localStorage.bigbreak=JSON.stringify(S)}catch(e){}}
+const LOOK={skin:['#f6d3b3','#e8b48a','#c68a5e','#8d5a3b','#5c3825'],hair:['Short','Long','Curly','Spiky','Bald'],colour:['#2b1b12','#7a4a25','#d9a441','#b3431f','#151515','#e24f9b'],eyes:['#3b2314','#2f6db5','#3f7d4a'],mouth:['Smile','Grin','Straight'],extra:['Nothing','Glasses','Shades','Earring','Beard']};
+const NAMES={skin:'Skin tone',hair:'Hair style',colour:'Hair colour',eyes:'Eye colour',mouth:'Mouth',extra:'Extra'};
+function face(){const v=S.av||(S.av={skin:1,hair:0,colour:1,eyes:0,mouth:0,extra:0}),g=k=>LOOK[k][v[k]],h=S.age>60?'#bbb':g('colour'),x=g('extra'),p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+let s=g('hair')=='Long'?p('M18 50Q15 8 50 10Q85 8 82 50L86 88H14Z',h):'';
+s+=`<circle cx="50" cy="52" r="31" fill="${g('skin')}"/>`;
+if(g('hair')=='Short'||g('hair')=='Long')s+=p('M19 48Q18 17 50 18Q82 17 81 48Q68 30 50 32Q30 30 19 48Z',h);
+if(g('hair')=='Spiky')s+=p('M19 45L22 20L34 27L40 8L52 23L66 9L68 27L82 21L81 45Q50 24 19 45Z',h);
+if(g('hair')=='Curly')s+=[[24,38],[31,26],[44,20],[58,20],[70,26],[77,38]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="11" fill="${h}"/>`).join('');
+s+=`<g fill="${g('eyes')}"><circle cx="39" cy="52" r="4"/><circle cx="61" cy="52" r="4"/></g>`;
+if(x=='Beard'&&S.age>17)s+=p('M22 60Q28 90 50 88Q72 90 78 60Q50 76 22 60Z',h);
+s+=g('mouth')=='Grin'?p('M38 66Q50 82 62 66Z','#fff'):`<path d="${g('mouth')=='Smile'?'M40 68Q50 76 60 68':'M41 70H59'}" stroke="#6b2b2b" stroke-width="3" fill="none"/>`;
+if(x=='Glasses'||x=='Shades')s+=`<g stroke="#222" stroke-width="2.5" fill="${x=='Shades'?'#222':'none'}"><circle cx="39" cy="52" r="9"/><circle cx="61" cy="52" r="9"/><path d="M48 52h4"/></g>`;
+if(x=='Earring')s+='<circle cx="19" cy="63" r="3" fill="#ffc233"/>';
+return `<svg viewBox="0 0 100 100">${s}</svg>`}
+function edit(){menu('Your face'+face(),Object.keys(LOOK).map(k=>[NAMES[k],'Tap to change',()=>{S.av[k]=(S.av[k]+1)%LOOK[k].length;edit();$('d').className='still'}]))}
+function menu(title,items){const d=$('d');d.className='';d.innerHTML=`<b>${title}</b>`;[...items,['Close','',()=>{}]].forEach(([a,s,fn])=>{const b=document.createElement('button');b.innerHTML=a+(s?`<small>${s}</small>`:'');b.onclick=()=>{d.close();fn();draw()};d.append(b)});if(!d.open)d.showModal()}
+function act(fn){if(S.acts>=2){say('You’ve packed enough into this year. Age up.');return}S.acts++;fn()}
+function gain(k,v,msg){S[k]=cl(S[k]+v);say(msg)}
+function train(){const a=S.age,l=[['Acting lessons',a<18?'Your parents pay':'$10,000',()=>act(()=>{if(a>=18)S.cash-=.01;gain('talent',3+R(5),'You took acting lessons.')})]];
+if(a<18)l.push(['Drama club','After school',()=>act(()=>{gain('talent',2+R(4),'You threw yourself into drama club.');S.happy=cl(S.happy+4)})]);
+else l.push(['Drama school','$50,000, big jump',()=>act(()=>{S.cash-=.05;gain('talent',7+R(8),'A tough, brilliant year of drama school.')})]);
+menu('Train',l)}
+function life(){menu('Life',[['Look after your looks','Gym, grooming',()=>act(()=>gain('looks',3+R(5),'You worked on your appearance.'))],['Take a break','Restore happiness',()=>act(()=>gain('happy',20,'You switched off and had a proper rest.'))],
+[S.agent?'Your agent':'Hire an agent',S.agent?'Takes 10%, finds more auditions':'Takes 10%, finds more auditions',()=>{if(!S.agent){S.agent=1;S.offers=null;say('You signed with an agent.')}}],['Start a new life','Wipes this career',start]])}
+function offers(){if(S.offers)return S.offers;const a=S.age;
+let p=FILMS.map((f,i)=>({f,i})).filter(({f,i})=>a>=f.a&&a<=f.z&&S.fame>=f.f-8&&!S.done[i]).sort(()=>R(1)-.5).slice(0,S.agent?4:2).map(o=>({film:o.i}));
+FR.forEach((g,i)=>{if(!S.con[i]&&!S.done['f'+i]&&a>=g.a&&a<=g.z&&S.fame>=g.f-8&&R(1)<.6)p.unshift({fr:i})});return S.offers=p}
+function auditions(){if(S.worked)return menu('You’ve had your audition year. Age up.',[]);
+const o=offers();menu(o.length?'Auditions (one job a year)':'Nothing on offer. Train and age up.',o.map(x=>{const g=FR[x.fr],f=FILMS[x.film];
+return g?[`${g.n} franchise`,`${g.len}-film contract. First film budget ${money(g.films[0][2])}`,()=>tryFor(x)]:[f.t,`${f.d}, with ${f.c}. Budget ${money(f.b)}${f.x?'. One-off villain':''}`,()=>tryFor(x)]}))}
+function tryFor(x){const g=FR[x.fr],f=FILMS[x.film],need=g?g.f:f.f,ch=Math.max(.05,Math.min(.92,.25+(S.talent-45)/100+(S.looks-50)/300+(S.fame-need)/80+S.agent*.1));
+S.worked=1;if(R(1)>ch){S.happy=cl(S.happy-6);say(`You auditioned for ${g?g.n:f.t} but didn’t get it.`);return}
+if(g){S.con[x.fr]={next:0,pay:1,wait:0};say(`You landed the lead in ${g.n} and signed for ${g.len} films!`);shoot(x.fr)}else{S.done[x.film]=1;release(f.t,f.d,f.b,f.q,1)}}
+function shoot(i){const g=FR[i],c=S.con[i],[t,d,b]=g.films[c.next];const hit=release(t,d,b,68+R(25),c.pay,1);c.next++;c.wait=S.age<18?1:2;
+if(c.next>=g.len){delete S.con[i];S.done['f'+i]=1;say(`You completed the ${g.n} saga.`)}
+else if(hit<1.8){delete S.con[i];say(`The studio has cancelled the rest of ${g.n}.`)}
+else if(hit>3.5){c.pay*=1.5;say('It was a smash. Your agent renegotiated a 50% raise for the next one.')}}
+function release(t,d,b,q,pay,fr){const perf=cl(S.talent+R(30)-15),score=cl(q*.65+perf*.35+R(16)-8);
+let mult=Math.pow(score/55,3)*(.6+R(1.4))+S.fame/200+(fr?1:0);if(b<10&&score>80)mult*=1+R(6);
+const gross=b*mult,fee=Math.max(.02,b*(.005+S.fame/1000))*pay*(S.age<18?.5:1)*(S.agent?.9:1);
+S.cash+=fee;S.fame=cl(S.fame+(mult>2.5?6:2)+Math.sqrt(b)/(mult>1?2:5)+(score>85?5:0));S.talent=cl(S.talent+3);
+const v=mult>=3.5?'Smash hit':mult>=2.5?'Success':mult>=1.8?'Underperformed':'Flop';
+say(`🎬 ${mult>=3.5?'🚀':mult>=2.5?'🎉':mult>=1.8?'😬':'💣'} <b>${t}</b> (${d})<br>Budget ${money(b)}, box office ${money(gross)}. ${v}. Critics: ${score}%. Your fee: ${money(fee)}.`);
+S.films.push(`${t}, age ${S.age}: ${money(gross)}, ${score}%, ${v}`);
+if(S.age>=10&&score>=86&&perf>=75){if(R(1)<.35){S.wins++;gain('fame',10,'🏆 You won an Oscar for your performance!')}else say('You were nominated for an Oscar.')}
+S.happy=cl(S.happy+(mult>2.5?8:-8));return mult}
+function ageUp(){S.age++;S.acts=0;S.worked=0;S.offers=null;say('#Age '+S.age);
+S.fame=cl(S.fame-(S.fame>20?3:0));if(S.age>30)S.looks=cl(S.looks-1);S.happy=cl(S.happy+3);
+if(S.age==18){say('You’re an adult now. Casting directors need convincing all over again.');S.fame=cl(S.fame*.8)}
+let busy=0;for(const i in S.con){const c=S.con[i];if(--c.wait<=0&&!busy){busy=S.worked=1;say(`Your ${FR[i].n} contract calls you back.`);shoot(+i)}}
+if(S.happy<25)say('😩 You’re worn out. Take a break soon.');happen();draw()}
+// text, stat, change, youngest, oldest
+const EV=`🦷 You lost a tooth halfway through a school play.|happy|3|6|9
+🐹 The class hamster escaped on your watch.|happy|-3|6|11
+🧙 You refused to take off a wizard costume for nine days.|happy|6|6|11
+🌳 You were cast as Tree Number 2. You gave it everything.|talent|2|6|11
+🍝 You cried on cue to get out of eating vegetables.|talent|3|6|12
+🛹 You fell off a skateboard while trying to look cool.|looks|-3|9|17
+💇 You cut your own fringe. It was a mistake.|looks|-5|8|17
+📱 A video of your Shakespeare monologue got 40 views.|fame|1|12|17
+😳 You forgot your lines in assembly and did an animal noise instead.|happy|-4|10|17
+🚗 You failed your driving test by reversing into a bin.|happy|-4|17|22
+🦆 A duck chased you through a park and someone filmed it.|fame|2|10|99
+🍕 A pizza place named a sandwich-shaped pizza after you. Nobody orders it.|happy|4|18|99
+🎤 You did karaoke so badly the machine was unplugged.|happy|3|18|99
+🐕 You adopted a dog who only likes other people.|happy|5|18|99
+📸 The paparazzi caught you buying 30 toilet rolls.|fame|3|18|99
+🧘 You tried a silent retreat and lasted 11 minutes.|happy|-2|18|99
+🎙️ You started a podcast. It has 7 listeners.|fame|1|18|99
+🦝 A raccoon got into your trailer and ate your script.|happy|-3|18|99
+🗿 A waxwork of you was unveiled. It looks like your uncle.|fame|4|30|99
+🌱 You took up gardening and grew one enormous marrow.|happy|6|40|99`.split('\n').map(l=>l.split('|'));
+function happen(){EV.filter(e=>S.age>=+e[3]&&S.age<=+e[4]).sort(()=>R(1)-.5).slice(0,2).forEach(e=>gain(e[1],+e[2],e[0]));}
+function career(){const c=Object.keys(S.con).map(i=>[`Quit ${FR[i].n}`,`${FR[i].len-S.con[i].next} films left. Costs fame`,()=>{delete S.con[i];S.done['f'+i]=1;gain('fame',-12,`You walked away from ${FR[i].n}.`)}]);
+menu(`Oscars: ${S.wins}<small>${S.films.join('<br>')||'No films yet.'}</small>`,c)}
+try{S=JSON.parse(localStorage.bigbreak)}catch(e){}
+if(S)draw();else start();
+</script>
+<style>
+dialog.page{margin:0 auto;width:100%;max-width:520px;height:100%;max-height:100%;border-radius:0;padding:0 0 30px;background:var(--bg)}
+dialog.page h2{position:sticky;top:0;margin:0;background:var(--top);color:#fff;text-align:center;padding:16px 50px;font-size:20px;z-index:1}
+dialog.page .back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);margin:0 10px;width:40px;text-align:center;border-radius:50%;z-index:2}
+dialog.page button:not(.back){border-width:0 0 1px;border-radius:0;margin:0;padding:16px;font-size:17px}
+dialog.pop{margin:auto;border-radius:18px;width:min(90vw,420px);border:4px solid var(--go);animation:zoom .3s}
+dialog.pop h2{text-align:center;font-size:21px}dialog.pop button{background:var(--top);color:#fff;text-align:center}
+.m{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:6px 0;font-size:13px}.m .bar,button .bar{display:block}button .bar{margin-top:6px}
+@keyframes zoom{from{transform:scale(.7);opacity:0}}
+</style>
+<script>
+const Q=[];
+let bar=(n,v)=>`<div class="m"><span>${n}</span><span class="bar"><i style="width:${cl(v)}%"></i></span></div>`;
+function btn(html,fn,cls){const b=document.createElement('button');b.innerHTML=html;b.className=cls||'';b.onclick=()=>{$('d').close();fn&&fn();draw();next()};$('d').append(b)}
+function next(){const d=$('d');if(d.open||!Q.length)return;const[h,b]=Q.shift();d.className='pop';d.innerHTML=h;b.forEach(([l,f])=>btn(l,f));d.showModal()}
+function pop(h,b){Q.push([h,b||[['OK']]]);next()}
+function menu(title,items,still){if(/[.]$/.test(title))return pop(`<h2>${title}</h2>`,items.length?items.map(([a,s,f])=>[a,f]):null);
+const d=$('d');d.className='page'+(still?' still':'');d.innerHTML=`<h2>${title}</h2>`;btn('✕',null,'back');items.forEach(([a,s,f])=>btn(a+(s?`<small>${s}</small>`:''),f));if(!d.open)d.showModal();d.scrollTop=0}
+$('d').oncancel=e=>{if($('d').className=='pop')e.preventDefault()};
+function edit(still){menu('Your face'+face(),Object.keys(LOOK).map(k=>[NAMES[k],'Tap to change',()=>{S.av[k]=(S.av[k]+1)%LOOK[k].length;edit(1)}]),still)}
+const TV=`Young Sheldon|Chuck Lorre|8|13|40|78|0
+Stranger Things|The Duffer Brothers|9|16|200|88|5
+Malcolm in the Middle|Linwood Boomer|9|15|35|87|0
+Adolescence|Philip Barantini|12|15|25|95|0
+Wednesday|Tim Burton|15|22|150|78|10
+Euphoria|Sam Levinson|18|30|160|82|15
+Peaky Blinders|Steven Knight|22|45|40|89|20
+The Bear|Christopher Storer|20|45|50|90|15
+Doctor Who|Russell T Davies|25|55|80|80|20
+Severance|Ben Stiller|25|60|200|94|35
+Succession|Jesse Armstrong|25|55|90|96|30
+The Last of Us|Craig Mazin|30|55|150|91|40
+Breaking Bad|Vince Gilligan|40|65|40|98|20`.split('\n').map(l=>l.split('|'));
+const fit=need=>Math.max(5,Math.min(92,25+(S.talent-45)+(S.looks-50)/3+(S.fame-need)/.8+S.agent*10));
+function auditions(){menu('Actor',[['🎞️ Filmography','Your work so far',career],[S.agent?'🕶️ Your agent':'🕶️ Find an agent','Takes 10%, gets you more roles',()=>{if(!S.agent){S.agent=1;S.offers=null;pop('<h2>You signed with an agent</h2>')}}],
+['🎬 Movie roles','Audition for a film',movies],['📺 Television roles','Audition for a show',shows],['👥 Be an extra','Quick experience',()=>act(()=>{gain('talent',2,'You stood at the back of a scene looking busy.')})]])}
+const busy=()=>S.worked&&(pop('<h2>You already have a job this year. Age up.</h2>'),1);
+function movies(){if(busy())return;const a=S.age;
+if(!S.roles||S.rolesAge!=a){S.rolesAge=a;S.roles=FILMS.map((f,i)=>i).filter(i=>{const f=FILMS[i];return a>=f.a&&a<=f.z&&S.fame>=f.f-20&&!S.done[i]}).sort(()=>R(1)-.5).slice(0,S.agent?10:6).map(i=>({film:i,r:S.fame+20>=FILMS[i].f+R(30)?'Lead':R(1)<.6?'Supporting':'Bit'}));
+FR.forEach((g,i)=>{if(!S.con[i]&&!S.done['f'+i]&&a>=g.a&&a<=g.z&&S.fame>=g.f-8&&R(1)<.6)S.roles.unshift({fr:i,r:'Lead'})})}
+menu('Movie roles',S.roles.map(x=>{const g=FR[x.fr],f=FILMS[x.film],t=g?g.n+' franchise':f.t;return[`${g?'⭐':'🎬'} ${t} (${x.r} role)`,'Script quality'+bar('',g?80:f.q),()=>role(x)]}))}
+function role(x){const g=FR[x.fr],f=FILMS[x.film],t=g?g.n:f.t,need=g?g.f:f.f-(x.r=='Lead'?0:x.r=='Bit'?30:15);
+pop(`<h2>${t}</h2><p><b>Role:</b> ${x.r}${f&&f.x?' (one-off villain)':''}<br><b>Director:</b> ${g?g.films[0][1]:f.d}<br>${g?`<b>Contract:</b> ${g.len} films`:`<b>Co-star:</b> ${f.c}`}<br><b>Budget:</b> ${money(g?g.films[0][2]:f.b)}</p>${bar('Script quality',g?80:f.q)}${bar('Your fit',fit(need))}`,
+[['Request an audition',()=>{S.worked=1;if(R(100)>fit(need)){S.happy=cl(S.happy-6);say(`You didn’t get ${t}.`);return pop(`<h2>❌ No callback</h2><p>You didn’t get the part in ${t}.</p>`)}
+if(g){S.con[x.fr]={next:0,pay:1,wait:0};shoot(x.fr)}else{S.done[x.film]=1;release(f.t,f.d,f.b,f.q,1,0,x.r)}}],['Back',movies]])}
+function shows(){if(busy())return;menu('Television roles',TV.filter(v=>S.age>=+v[2]&&S.age<=+v[3]&&S.fame>=v[6]-15).map(v=>[`📺 ${v[0]}`,'Script quality'+bar('',+v[5]),()=>{S.worked=1;if(R(100)>fit(+v[6]))return pop(`<h2>❌ ${v[0]} went to someone else</h2>`);
+const score=cl(+v[5]*.65+S.talent*.35+R(14)-7),views=(score/10)**2*(.05+R(.2))+S.fame/20,fee=v[4]*.008*(S.age<18?.5:1);S.cash+=fee;S.earn=(S.earn||0)+fee*1e6;S.fame=cl(S.fame+score/10);S.talent=cl(S.talent+3);S.films.push(`${v[0]} (TV), age ${S.age}: ${score}%`);say(`📺 You starred in <b>${v[0]}</b>. ${views.toFixed(1)}m viewers.`);
+pop(`<h2>📺 ${v[0]}</h2><p>Creator: ${v[1]}<br>Viewers: ${views.toFixed(1)}m<br>Your fee: ${money(fee)}</p>${bar('Critics',score)}`)}]))}
+function release(t,d,b,q,pay,fr,r='Lead'){const share={Lead:1,Supporting:.4,Bit:.08}[r],perf=cl(S.talent+R(30)-15),score=cl(q*.65+perf*.35+R(16)-8);
+let mult=Math.pow(score/55,3)*(.6+R(1.4))+S.fame/200+(fr?1:0);if(b<10&&score>80)mult*=1+R(6);
+const gross=b*mult,fee=Math.max(.02,b*(.005+S.fame/1000))*pay*share*(S.age<18?.5:1)*(S.agent?.9:1),v=mult>=3.5?'Smash hit':mult>=2.5?'Success':mult>=1.8?'Underperformed':'Flop';
+S.cash+=fee;S.earn=(S.earn||0)+fee*1e6;S.fame=cl(S.fame+((mult>2.5?6:2)+Math.sqrt(b)/(mult>1?2:5))*(share+.2));S.talent=cl(S.talent+3);S.happy=cl(S.happy+(mult>2.5?8:-8));
+say(`🎬 <b>${t}</b>: ${money(gross)} at the box office. ${v}.`);S.films.push(`${t} (${r}), age ${S.age}: ${money(gross)}, ${score}%, ${v}`);
+pop(`<h2>🎬 ${t}</h2><p><b>Director:</b> ${d}<br><b>Role:</b> ${r}<br><b>Budget:</b> ${money(b)}<br><b>Box office:</b> ${money(gross)}<br><b>Your fee:</b> ${money(fee)}<br><b>${v}</b></p>${bar('Box office',mult*25)}${bar('Critics',score)}${bar('Performance',perf)}`);
+if(r!='Bit'&&S.age>=10&&perf>=70){if(score>=80)award('Golden Globe',t,.4);if(score>=86)award('Oscar',t,.3)}return mult}
+function award(n,t,odds){const cat=r=>pop(`<h2>🏆 ${n} nomination</h2><p>You’re nominated for ${t}. What will you do?</p>`,[['Attend in person',()=>result(.0)],['Attend by video',()=>result(0)],['Skip it',()=>{gain('fame',-3,`You skipped the ${n}s.`);result(-.1)}]]),
+result=m=>{if(R(1)<odds+m){if(n=='Oscar')S.wins++;gain('fame',10,`🏆 You won the ${n} for ${t}!`);pop(`<h2>🏆 You won the ${n}!</h2>`)}else pop(`<h2>❌ You lost the ${n}</h2><p>How do you take it?</p>`,[['Graciously',()=>gain('fame',3,'You clapped warmly for the winner.')],['Spitefully',()=>gain('fame',-6,'Your scowl went viral.')],['Doesn’t bother me',()=>gain('happy',4,'You went for chips instead.')]])};cat()}
+draw();
+</script>
+<script>
+// title, text, then choices: label | preparation | cast relationship | outcome
+const SET=[
+['Script changes','The director rewrote your big speech the night before.',['Stay up and learn it',12,3,'You nailed the new version.'],['Fight for the old one',0,-8,'You kept half of it, and made the writer sulk.']],
+['Nervous co-star','Your co-star keeps freezing in your scene together.',['Run lines with them',5,12,'They relaxed and the scene came alive.'],['Focus on your own work',6,-6,'You were good. The scene was stiff.']],
+['Take 27','The director still isn’t happy and everyone is tired.',['Try something new',9,3,'That was the take.'],['Ask for a break',2,5,'The crew thanked you.'],['Snap',-6,-15,'Silence on set.']],
+['Stunt day','You’re asked to do a tricky stunt yourself.',['Rehearse it properly first',10,4,'It looks brilliant.'],['Use the stunt double',0,3,'Sensible. Nobody minds.']],
+['Accent trouble','Your accent keeps drifting halfway across the world.',['Book a voice coach',12,0,'Much better.'],['Hope nobody notices',-8,0,'The sound team noticed.']],
+['Weather delay','Rain has stopped filming for the day.',['Organise a card game',0,12,'You lost every hand and made friends.'],['Study the script alone',8,-2,'You found a new angle on the character.']],
+['Director’s note','The director says your performance is too big.',['Take the note',10,6,'Quieter was far better.'],['Do it your way',-4,-7,'It didn’t make the edit.']]];
+const who=()=>S.job.d;
+function scene(){const s=SET[R(SET.length)|0];pop(`<small>${who()}, director, on ${S.job.t}</small><h2>${s[0]}</h2><p>${s[1]}</p>`,s.slice(2).map(c=>[c[0],()=>{if(!S.job)return;S.job.prep=cl(S.job.prep+c[1]);S.job.rel=cl(S.job.rel+c[2]);say(`🎬 ${c[3]}`);pop(`<h2>${s[0]}</h2><p>${c[3]}</p>${bar('Preparation',S.job.prep)}${bar('Cast & crew',S.job.rel)}`)}]))}
+function begin(j){S.job={...j,prep:30,rel:50,used:{}};S.worked=1;say(`📝 You signed to play in <b>${j.t}</b>. Prepare before you age up.`);
+pop(`<h2>📝 Contract signed</h2><p><b>${j.t}</b><br>Role: ${j.r}<br>Director: ${j.d}</p><p>Prepare on your role page. The film comes out when you age up.</p>`,[['Get to work',()=>{scene();job()}]])}
+function prep(key,p,rel,title,texts){const j=S.job;if(!j)return auditions();if(j.used[key])return pop('<h2>You’ve already done that this year</h2>');j.used[key]=1;
+const gain=p+R(10)|0;j.prep=cl(j.prep+gain);j.rel=cl(j.rel+rel);
+pop(`<h2>${title}</h2><p>${texts[R(texts.length)|0]}</p>${bar('Preparation',j.prep)}${bar('Cast & crew',j.rel)}`);
+if(Object.keys(j.used).length==2)scene()}
+function job(){const j=S.job;if(!j)return auditions();menu('Your role',[[`🎭 ${j.t}`,`${j.r} role, directed by ${j.d}`+bar('Ready',j.prep)+bar('Cast & crew',j.rel),job],
+['📖 Practise lines','Learn the script',()=>prep('lines',14,0,'Line practice',['You ran your scenes until the neighbours knew them.','You learned your lines with a patient friend.'])],
+['🧠 Develop character','Find out who they are',()=>prep('dev',16,0,'Building the character',['You wrote a diary as your character.','You spent a week trying out their walk and voice.','You talked to people who do your character’s job.'])],
+['🎟️ Table read','Get to know the cast',()=>prep('read',5,14,'Table read',['You got a laugh in all the right places.','You swapped stories with the cast over lunch.'])],
+['📸 Publicity','Get people talking',()=>{if(j.used.pub)return pop('<h2>You’ve already done that this year</h2>');j.used.pub=1;gain('fame',4,'You did a round of interviews.');pop('<h2>Interviews done</h2><p>You only spoiled one small thing.</p>')}],
+['🎞️ Filmography','Your work so far',career],
+['👋 Quit the film','Costs fame and reputation',()=>pop(`<h2>Walk away from ${j.t}?</h2>`,[['Stay',job],['Quit',()=>{if(j.fr!=null){delete S.con[j.fr];S.done['f'+j.fr]=1}S.job=null;gain('fame',-10,`You walked off ${j.t}.`)}]])]])}
+const actor=auditions;auditions=()=>S.job?job():actor();
+function offer(t,d,b,r,pay,accept,refuse){const share={Lead:1,Supporting:.4,Bit:.08}[r],fee=m=>money(Math.max(.02,b*(.005+S.fame/1000))*pay*m*share*(S.age<18?.5:1)*(S.agent?.9:1));
+const card=(m,talk)=>pop(`<h2>📄 Contract offer</h2><p><b>${t}</b><br>Role: ${r}<br>Director: ${d}<br>Budget: ${money(b)}<br><b>Pay: about ${fee(m)}</b></p>`,[['Accept it',()=>accept(m)],...(talk?[[S.age<18?'Let your parents negotiate':'Negotiate',()=>{const x=R(1);if(x<.3+S.fame/200)card(m*1.3);else if(x<.85)card(m);else{refuse();pop('<h2>They withdrew the offer</h2>')}}]]:[]),['Turn it down',refuse]]);card(1,1)}
+function role(x){const g=FR[x.fr],f=FILMS[x.film],t=g?g.n:f.t,d=g?g.films[0][1]:f.d,b=g?g.films[0][2]:f.b,need=g?g.f:f.f-(x.r=='Lead'?0:x.r=='Bit'?30:15);
+pop(`<h2>${t}</h2><p><b>Role:</b> ${x.r}${f&&f.x?' (one-off villain)':''}<br><b>Director:</b> ${d}<br>${g?`<b>Contract:</b> ${g.len} films`:`<b>Co-star:</b> ${f.c}`}<br><b>Budget:</b> ${money(b)}</p>${bar('Script quality',g?80:f.q)}${bar('Your fit',fit(need))}`,[['Audition',()=>{if(busy())return;S.worked=1;
+if(R(100)>fit(need)){say(`You didn’t get ${t}.`);return pop(`<h2>❌ No callback</h2><p>${t} went to someone else.</p>`)}
+offer(t,d,b,x.r,1,m=>{if(g){S.con[x.fr]={next:0,pay:m,wait:0};shoot(x.fr)}else{S.done[x.film]=1;begin({t,d,b,q:f.q,r:x.r,pay:m})}},()=>say(`You turned down ${t}.`))}],['Back',movies]])}
+const wrap=shoot;shoot=i=>{const[t,d,b]=FR[i].films[S.con[i].next];begin({fr:i,t,d,b,r:'Lead'})};
+const age=ageUp;ageUp=()=>{const j=S.job;if(j){S.job=null;const t=S.talent;S.talent=cl(t+(j.prep-55)/2.5+(j.rel-50)/8);
+if(j.fr==null)release(j.t,j.d,j.b,j.q,j.pay,0,j.r);else if(S.con[j.fr])wrap(j.fr);S.talent=cl(t+3)}age();next()};
+draw();
+</script>
+<style>
+nav{grid-template-columns:repeat(5,1fr);align-items:center;background:var(--top);gap:0}nav button{background:none;border:0;color:#fff;font-size:11px;padding:8px 0}nav #age{background:#23a04a;color:#fff;border:3px solid #fff;font-size:15px}
+#stats{grid-template-columns:104px 1fr 40px}dialog.page h4{margin:0;padding:7px;text-align:center;background:var(--soft);color:var(--bg)}
+</style>
+<script>
+const NAMES_BY={F:['Ava','Cara','Ella','Grace','Isla','Mia'],M:['Ben','Dev','Finn','Hugo','Jay','Noah']};
+const gOf=n=>['F','M'].find(g=>NAMES_BY[g].includes(n.split(' ')[0]));
+const nm=g=>{const l=g?NAMES_BY[g]:[...NAMES_BY.F,...NAMES_BY.M];return l[R(l.length)|0]};
+function setup(){S.health??=90;S.smarts??=40+R(40)|0;S.own??=[];const l=S.n.split(' ')[1];
+S.ppl??=[{n:nm('F')+' '+l,r:'Mother',v:90},{n:nm('M')+' '+l,r:'Father',v:85},{n:nm()+' '+l,r:'Sibling',v:70},{n:nm()+' Park',r:'Friend',v:60}]}
+const od=draw;draw=()=>{setup();S.log=S.log.map(us);S.ppl.forEach(p=>{if(p.fixed)return;p.fixed=1;const want=p.r=='Mother'?'F':p.r=='Father'?'M':null;
+if(want){p.g=want;if(gOf(p.n)&&gOf(p.n)!=want)p.n=nm(want)+' '+p.n.split(' ')[1]}else p.g=gOf(p.n)??p.g});od();$('stats').innerHTML=[['😆 Happiness',S.happy],['❤️ Health',S.health],['💡 Smarts',S.smarts],['🔥 Looks',S.looks],['⭐ Fame',S.fame]].map(([n,v])=>`<span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><span>${v}%</span>`).join('')};
+const ob=btn;btn=(h,f,c)=>{if(h[0]=='#'){const e=document.createElement('h4');e.textContent=h.slice(1);$('d').append(e)}else ob(h,f,c)};
+const once=(k,fn)=>{S.did??={};if(S.did[k]==S.age)return pop('<h2>You’ve already done that this year</h2>');S.did[k]=S.age;fn()};
+const does=(k,label,sub,cost,ch,msg)=>[label,sub,()=>once(k,()=>{if(cost>S.cash)return pop('<h2>You can’t afford that</h2>');S.cash-=cost;for(const s in ch)S[s]=cl(S[s]+ch[s]);say(msg);pop(`<h2>${label}</h2><p>${msg}</p>`)})];
+function jobs(){menu('Job',[['🎬 Actor',(S.job?'Filming '+S.job.t:'Auditions and roles')+bar('Talent',S.talent),auditions],['🎭 Training','Lessons and drama school',train]])}
+function person(p){const up=(v,msg,cost=0)=>once(p.n+msg,()=>{if(cost>S.cash)return pop('<h2>You can’t afford that</h2>');S.cash-=cost;p.v=cl(p.v+v);say(msg);pop(`<h2>${p.n}</h2><p>${msg}</p>${bar('Relationship',p.v)}`,[['OK',shut]])});
+const a=[[`${p.n} (${p.r})`,bar('Relationship',p.v),()=>person(p)],['🕒 Spend time','',()=>up(10,`You spent the day with ${p.n}.`)],['💬 Compliment','',()=>up(6,`You said something lovely to ${p.n}.`)],['🎁 Give a gift','Costs a little',()=>up(12,`${p.n} loved the present.`,S.age<18?0:.001)],['😤 Argue','',()=>up(-18,`You argued with ${p.n} about the thermostat.`)]];
+if(p.r=='Partner'&&S.age>=18)a.push(['👶 Try for a baby','',()=>once('baby',()=>{if(p.v<60||R(1)<.4)return pop('<h2>Not this year</h2>');const c={n:nm()+' '+S.n.split(' ')[1],r:'Child',v:100};S.ppl.push(c);say(`👶 You welcomed ${c.n}.`);pop(`<h2>👶 Meet ${c.n}</h2>`)})],['💔 Break up','',()=>{p.r='Ex';gain('happy',-10,`You and ${p.n} split up.`)}]);
+menu(p.n,a)}
+function people(){const items=[];for(const[h,r]of[['Love',['Partner']],['Parents',['Mother','Father']],['Siblings',['Sibling']],['Children',['Child']],['Friends',['Friend']],['Exes',['Ex']]]){const l=S.ppl.filter(p=>r.includes(p.r));if(l.length)items.push(['#'+h],...l.map(p=>[`🙂 ${p.n} (${p.r})`,bar('Relationship',p.v),()=>person(p)]))}menu('Relationships',items)}
+function love(){if(S.age<18)return pop('<h2>That’s for when you’re an adult</h2>');if(S.ppl.some(p=>p.r=='Partner'))return pop('<h2>You’re already with someone</h2>');const n=nm()+' Lane';pop(`<h2>❤️ You met ${n}</h2><p>Ask them out?</p>`,[['Ask them out',()=>{if(R(1)<.4+S.looks/250){S.ppl.push({n,r:'Partner',v:65});say(`❤️ You started seeing ${n}.`)}else pop('<h2>They said no</h2>')}],['Not my type']])}
+function acts(){menu('Activities',[['⭐ Fame','Manage your fame',()=>menu('Fame',[does('chat','🎙️ Chat show','Get seen',0,{fame:5},'You told a long story on a chat show.'),does('char','🤝 Charity event','',0,{fame:2,happy:6},'You helped raise money and felt good.')])],
+['❤️ Love','Find someone',love],['🩺 Doctor','$150 a visit',doctor],['🕶️ Crime','Risk and reward',crime],['🧘 Mind & body','Improve yourself',mind],
+['🐕 Pets','Get a pet',()=>once('pet',()=>{const p=['dog','cat','rabbit'][R(3)|0];gain('happy',12,`You got a ${p}.`);(S.pets??=[]).push({n:['Biscuit','Attila','Pickle','Mochi'][R(4)|0],kind:p[0].toUpperCase()+p.slice(1),since:S.age});pop(`<h2>Say hello to your new ${p}</h2>`)})],['💆 Salon & spa','Time for yourself',()=>menu('Salon & spa',[does('hair','💇 Haircut','',0,{looks:4},'Fresh haircut.'),does('spa','💆 Spa day','Adults, $500',S.age<18?0:.0005,{happy:10,health:3},'You melted into a massage chair.')])],
+['🌳 Outdoor','Fresh air',()=>menu('Outdoor',[does('walk','🥾 Long walk','',0,{health:5,happy:4},'You got lost, pleasantly.'),does('fish','🎣 Fishing','',0,{happy:6},'You caught one boot.')])],
+['💎 Luxury','Adults with money',()=>S.age<18?pop('<h2>Come back when you’re older</h2>'):menu('Luxury',[does('jet','🛩️ Private jet trip','$80,000',.08,{happy:20,fame:2},'You flew somewhere sunny in silly comfort.')])],['🔄 Start a new life','Wipes this one',()=>pop('<h2>Start again?</h2>',[['Yes',start],['No']])]])}
+function assets(){const shop=[['🚲 Bike',.00035],['🚗 Car',.04],['🏠 House',1.2],['🏰 Mansion',18],['🛥️ Yacht',60]];menu('Assets',[['#You own'],...(S.own.length?S.own:['Nothing yet']).map(o=>[o,'',assets]),['#Shop'],...shop.map(([n,c])=>[n,money(c),()=>{if(S.age<18&&c>.001)return pop('<h2>You need to be 18</h2>');if(Math.round(S.cash*1e6)<Math.round(c*1e6))return pop('<h2>You can’t afford that</h2>');S.cash-=c;S.own.push(n);S.mult??={};if(S.own.indexOf(n)==S.own.length-1)S.mult[n]=1;gain('happy',8,`You bought a ${n}.`);assets()}])])}
+const oa=ageUp;ageUp=()=>{oa();S.health=cl(S.health+(S.age>50?-3:S.age>35?-1:0));if(S.age<22)S.smarts=cl(S.smarts+2);draw()};
+document.querySelector('nav').innerHTML=`<button data-i="💼" onclick="jobs()">Job</button><button data-i="💰" onclick="assets()">Assets</button><button id="age" onclick="ageUp()">+<br>Age</button><button data-i="❤️" onclick="people()">Relationships</button><button data-i="⋯" onclick="acts()">Activities</button>`;
+draw();
+</script><script>
+const title=p=>{p.g??='F';return p.married?(p.g=='F'?'Wife':'Husband'):p.eng?'Fiancé'+(p.g=='F'?'e':''):p.g=='F'?'Girlfriend':'Boyfriend'};
+const FACES={F:['👱‍♀️','👩','👩‍🦰','👩🏽','👩🏿'],M:['👱‍♂️','👨','👨‍🦰','👨🏽','👨🏿']};
+function init(p){p.g??=gOf(p.n)??'F';p.age??=Math.max(18,S.age+(R(7)|0)-3);p.since??=S.age;p.face??=0;p.bc??=1}
+function partner(p){init(p);const she=p.g=='F'?'her':'him',t=title(p);
+const say2=(head,msg,v=0)=>{p.v=cl(p.v+v);say(msg);pop(`<h2>${head}</h2><p>${msg}</p>${bar('Relationship',p.v)}`,[['OK',()=>partner(p)]])};
+const a=(label,sub,fn,cost=0)=>[label,sub,()=>once('p'+p.n+label,()=>{if(cost>S.cash)return pop('<h2>You can’t afford that</h2>',[['OK',()=>partner(p)]]);S.cash-=cost;fn()})];
+const leave=m=>{p.r='Ex';p.married=p.eng=0;gain('happy',-12,m);pop(`<h2>💔 It’s over</h2><p>${m}</p>`)};
+const items=[[`${FACES[p.g][p.face]} ${p.n} (age ${p.age})`,bar('Relationship',p.v)+(p.public?'Public couple':'Still a secret'),()=>partner(p)],
+['✍️ Edit','Look and gender',()=>menu('Edit partner',[['Change look','',()=>{p.face=(p.face+1)%5;partner(p)}],['Girlfriend or boyfriend','',()=>{p.g=p.g=='F'?'M':'F';partner(p)}]])],
+['#Activities'],
+a('🕒 Spend time','Just the two of you',()=>say2('Quality time',`You and ${p.n} ignored your phones all weekend.`,10)),
+a('💬 Conversation','Talk properly',()=>pop(`<h2>${p.n} asks where this is going</h2>`,[['“All the way”',()=>say2('Good answer',`${p.n} beamed.`,8)],['“Let’s see”',()=>say2('Hmm',`${p.n} went a bit quiet.`,-6)],['Change the subject',()=>say2('Smooth',`${p.n} noticed.`,-10)]])),
+a('😘 Compliment','',()=>say2('Aww',`You told ${p.n} something lovely.`,6)),
+a('🍿 Movie theatre','Date night',()=>say2('At the movies',S.films.length?`You sat through your own film. ${p.n} fell asleep.`:`You shared popcorn with ${p.n}.`,8)),
+a('🎁 Gift','$2,000',()=>say2('A present',`${p.n} loved it.`,10),.002),
+a('💸 Give money','$50,000',()=>say2('Money sent',`${p.n} said thanks, slightly surprised.`,5),.05),
+a('💰 Ask for money','',()=>{if(R(100)<p.v-40){S.cash+=.02;say2('They helped',`${p.n} lent you $20,000.`,-4)}else say2('No chance',`${p.n} laughed and said no.`,-8)}),
+a('🤬 Insult','',()=>say2('Ouch',`You insulted ${p.n}’s cooking.`,-18)),
+['💊 Birth control',p.bc?'On':'Off',()=>{p.bc=p.bc?0:1;partner(p)}],
+a('❤️ Spend the night','',()=>{if(!p.bc&&R(1)<.35){const c={n:nm()+' '+S.n.split(' ')[1],r:'Child',v:100};S.ppl.push(c);say2('👶 A baby',`You and ${p.n} welcomed ${c.n}.`,8)}else say2('A lovely night','You two feel close.',7)}),
+a('🛋️ Counselling','$5,000',()=>say2('Counselling','You both said some honest things.',15),.005),
+...(S.age>p.since?[a('💞 Anniversary','$10,000',()=>say2('Happy anniversary','You went back to where you first met.',14),.01)]:[]),
+...(!p.eng&&!p.married?[a('💍 Propose','Ring: $100,000',()=>{if(p.v>=70&&R(100)<p.v){p.eng=1;say2('They said yes',`You and ${p.n} are engaged.`,10)}else say2('They said no','Not yet, apparently.',-12)},.1)]:[]),
+...(p.eng?[['💒 Plan the wedding','',()=>pop('<h2>💒 The wedding</h2><p>A magazine wants the exclusive.</p>',[['Sell the photos (+$2m)',()=>{S.cash+=2;p.eng=0;p.married=1;p.public=1;gain('fame',8,'Your wedding was on every newsstand.');partner(p)}],['Small and private ($200,000)',()=>{if(S.cash<.2)return pop('<h2>You can’t afford that</h2>');S.cash-=.2;p.eng=0;p.married=1;say2('Just married','Nobody found out until Tuesday.',15)}]])]]:[]),
+a('😎 Deal','Sell them something',()=>{S.cash+=.001;say2('Deal done',`You sold ${p.n} your old lamp for $1,000.`,-3)}),
+recruit(p,()=>partner(p)),spy(p,()=>partner(p)),
+['#Celebrity couple'],
+...(!p.public?[a('📸 Red carpet debut','Go public',()=>{p.public=1;gain('fame',8,'The cameras went wild.');say2('You’re official',`The internet has named you and ${p.n}.`,4)})]:[
+a('🎙️ Couple interview','',()=>{gain('fame',4,'You did a couples quiz on camera.');R(1)<.6?say2('Adorable','Clips of you two went viral.',6):say2('Awkward',`You got ${p.n}’s birthday wrong.`,-10)}),
+a('📰 Tabloid rumour','Deal with it',()=>pop('<h2>📰 “Trouble in paradise?”</h2>',[['Post a happy photo',()=>say2('Rumour squashed','People mostly believed it.',5)],['Ignore it',()=>say2('It rumbles on',`${p.n} is annoyed you said nothing.`,-6)]]))]),
+['#Ending'],
+['👋 '+(p.married?'Divorce':'Break up'),p.married?'Costs a third of your money':'',()=>pop(`<h2>End it with ${p.n}?</h2>`,[['Stay together',()=>partner(p)],['End it',()=>{if(p.married)S.cash*=.67;leave(`You and ${p.n} split up.`)}]])]];
+menu(t,items)}
+const op=person;person=p=>p.r=='Partner'?partner(p):op(p);
+const ya=ageUp;ageUp=()=>{ya();S.ppl.filter(p=>p.r=='Partner').forEach(p=>{init(p);p.age++;if(p.v<15){p.r='Ex';p.married=p.eng=0;say(`💔 ${p.n} left you.`);pop(`<h2>💔 ${p.n} left you</h2>`)}});draw()};
+</script><script>
+const lb=btn;btn=(h,f,c)=>{if(h[0]=='~'){const b=document.createElement('button');b.innerHTML=h.slice(1);b.disabled=true;b.className='locked';$('d').append(b)}else lb(h,f,c)};
+function friend(p){p.off??=(R(3)|0)-1;p.g??=R(1)<.5?'M':'F';const age=Math.max(5,S.age+p.off),adult=S.age>=18&&age>=18,him=p.g=='M'?'him':'her';
+const done=(head,msg,v=0)=>{p.v=cl(p.v+v);say(msg);pop(`<h2>${head}</h2><p>${msg}</p>${bar('Friendship',p.v)}`,[['OK',()=>friend(p)]])};
+const a=(label,sub,fn,cost=0)=>[label,sub,()=>once('f'+p.n+label,()=>{if(cost>S.cash)return pop('<h2>You can’t afford that</h2>',[['OK',()=>friend(p)]]);S.cash-=cost;fn()})];
+const date=()=>{if(S.ppl.some(x=>x.r=='Partner'))return done('Awkward',`${p.n} reminds you that you’re taken.`,-5);if(R(100)<p.v-25){Object.assign(p,{r:'Partner',age,since:S.age});say(`❤️ You started seeing ${p.n}.`);pop(`<h2>❤️ ${p.n} said yes</h2>`,[['OK',()=>partner(p)]])}else done('Just friends',`${p.n} would rather stay friends.`,-10)};
+menu('Friend',[[`🙂 ${p.n} (age ${age})`,bar('Friendship',p.v),()=>friend(p)],['#Activities'],
+adult?a('❤️ Ask out',`Ask ${him} out`,date):['~❤️ Ask out','Adults only'],
+a('😊 Compliment','',()=>done('Nice',`You told ${p.n} they’re brilliant.`,6)),
+a('🎤 Concert','Tickets $500',()=>done('Encore',`You and ${p.n} lost your voices.`,12),.0005),
+a('💬 Conversation','',()=>pop(`<h2>${p.n} is having a bad week</h2>`,[['Listen',()=>done('Good friend','They felt much better.',12)],['Give advice',()=>done('Advice given','Mixed results.',3)],['Talk about your films',()=>done('Really?','They stared at you.',-12)]])),
+a('😎 Deal','Sell something',()=>{S.cash+=.0005;done('Deal done',`You sold ${p.n} a signed photo of yourself for $500.`,-3)}),
+a('🎁 Gift','$1,000',()=>done('A present',`${p.n} loved it.`,10),.001),
+adult?a('🖤 Hook up','',()=>R(100)<p.v-40?done('Well then','You agreed not to make it weird.',-4):done('No thanks',`${p.n} laughed it off.`,-10)):['~🖤 Hook up','Adults only'],
+a('🤬 Insult','',()=>done('Ouch',`You insulted ${p.n}’s shoes.`,-18)),
+a('🎉 Party','',()=>{gain('happy',8,`You partied with ${p.n}.`);done('What a night',adult?'You danced on a table that didn’t survive.':'Too much cake was eaten.',9)}),
+a('🤡 Prank','',()=>R(1)<.6?done('Got them',`${p.n} saw the funny side.`,7):done('Too far',`${p.n} did not see the funny side.`,-14)),
+recruit(p,()=>friend(p),age),
+a('😈 Rumour',`Start one about ${him}`,()=>R(1)<.5?done('Traced back','Everyone knows it was you.',-30):done('It spread','Nobody suspects you. Yet.',-5)),
+a('🕰️ Spend time','',()=>done('Hanging out',`A lazy day with ${p.n}.`,10)),
+spy(p,()=>friend(p)),
+a('▶️ Watch YouTube','',()=>done('Three hours later','You watched a man restore a rusty toaster.',6)),
+['#Celebrity extras'],
+a('🎟️ Bring to a premiere','',()=>{if(!S.films.length)return pop('<h2>You need a film first</h2>',[['OK',()=>friend(p)]]);done('On the carpet',`${p.n} photobombed three actors.`,15)}),
+['#Ending'],['🚮 Unfriend','',()=>pop(`<h2>Unfriend ${p.n}?</h2>`,[['Keep them',()=>friend(p)],['Unfriend',()=>{S.ppl=S.ppl.filter(x=>x!==p);say(`You unfriended ${p.n}.`)}]])]])}
+const fp=person;person=p=>p.r=='Friend'?friend(p):fp(p);
+</script>
+<style>button.locked{opacity:.4}</style><script>
+function recruit(p,back,age=18){const l='🤝 Recruit';if(!S.cult||S.age<18||age<18)return['~'+l,!S.cult?'You don’t have a cult':'Adults only'];
+return[l,p.cult?'Already a member':'Recruit them for your cult',()=>once('r'+p.n,()=>{let m;if(p.cult)m=`${p.n} is already wearing the hat.`;else if(R(100)<p.v-30){p.cult=1;m=`${p.n} joined your cult. There are matching hats.`}else{p.v=cl(p.v-10);m=`${p.n} said absolutely not.`}say(m);pop(`<h2>Recruitment</h2><p>${m}</p>`,[['OK',back]])})]}
+function spy(p,back){const l='👁️ Spy';if(!(S.age>=18&&S.films.some(f=>/Mission|Casino Royale|Skyfall|Spectre|Quantum|Ghost Protocol|Rogue Nation|Fallout/.test(f))))return['~'+l,'Unlocks after a spy film role, age 18+'];
+return[l,'Use your spy film tricks',()=>once('s'+p.n,()=>{const caught=R(1)<.4;if(caught)p.v=cl(p.v-25);const m=caught?`${p.n} found you hiding in a hedge.`:`You followed ${p.n} all day. They mostly bought bread.`;say(m);pop(`<h2>Spy mission</h2><p>${m}</p>`,[['OK',back]])})]}
+function parent(p){const mum=p.r=='Mother',her=mum?'her':'him';p.off??=(mum?26:29)+(R(8)|0);p.face??=0;const age=S.age+p.off,kid=S.age<18;
+const icons=age>64?[mum?'👵':'👴']:FACES[mum?'F':'M'],back=()=>parent(p);
+const done=(head,msg,v=0)=>{p.v=cl(p.v+v);say(msg);pop(`<h2>${head}</h2><p>${msg}</p>${bar('Relationship',p.v)}`,[['OK',back]])};
+const a=(label,sub,fn,cost=0)=>[label,sub,()=>once('m'+p.r+label,()=>{if(cost>S.cash)return pop('<h2>You can’t afford that</h2>',[['OK',back]]);S.cash-=cost;fn()})];
+menu(p.r,[[`${icons[p.face%icons.length]} ${p.n} (age ${age})`,bar('Relationship',p.v),back],
+['✍️ Edit',`Edit ${her}`,()=>menu('Edit',[['Change look','',()=>{p.face++;parent(p)}],['Change first name','',()=>{p.n=nm()+' '+S.n.split(' ')[1];parent(p)}]])],
+['#Activities'],
+a('💰 Ask for money',`Ask ${her} for money`,()=>{if(R(100)<p.v-20){S.cash+=kid?.00002:.005;done('Here you go',`${p.n} gave you ${kid?'$20':'$5,000'}.`,-3)}else done('No','Money doesn’t grow on trees, apparently.',-5)}),
+a('😘 Compliment',`Pay ${her} a compliment`,()=>done('Aww',`You told ${p.n} they’re the best.`,6)),
+a('💬 Conversation',`Talk with ${her}`,()=>pop(`<h2>${p.n} asks how work is going</h2>`,[['Tell them everything',()=>done('Lovely chat','They were thrilled to hear it.',10)],['“Fine.”',()=>done('Short chat','That went nowhere.',-5)],['Ask about their life',()=>done('Stories','You learned something new about them.',12)]])),
+a('👨‍⚕️ Doctor',`Take ${her} to the doctor`,()=>done('Check-up',age>70?'The doctor said to take the stairs more slowly.':'All fine. They complained about the parking.',5),kid?0:.0003),
+a('😎 Deal',`Sell something to ${her}`,()=>{S.cash+=kid?.000005:.0005;done('Deal done',`${p.n} bought your old lamp.`,-3)}),
+a('🎁 Gift',kid?'Homemade':'$1,000',()=>done('A present',kid?'A wonky clay mug. They adore it.':'They love it.',10),kid?0:.001),
+a('💸 Give money',kid?'$5':'$50,000',()=>done('Generous',`${p.n} tried to refuse, then didn’t.`,8),kid?.000005:.05),
+a('🤬 Insult',`Insult ${her}`,()=>done('Ouch',`You insulted ${p.n}’s cooking.`,-18)),
+a('🎭 Movie theatre',`Go to the movies with ${her}`,()=>done('At the movies',S.films.length?`${p.n} clapped every time you came on screen.`:'You shared a huge popcorn.',9)),
+recruit(p,back),
+a('🕰️ Spend time',`Spend time with ${her}`,()=>done('Quality time',`A slow afternoon with ${p.n}.`,10)),
+spy(p,back)])}
+const mp=person;person=p=>p.r=='Mother'||p.r=='Father'?parent(p):mp(p);
+const ca=acts;acts=()=>{ca();if(!S.cult&&S.age>=18&&S.fame>=80)btn('🕯️ Start a cult following<small>Only the very famous can</small>',()=>{S.cult=1;say('🕯️ Your most devoted fans now wear matching hats.');pop('<h2>🕯️ You have a cult</h2><p>Recruit is now unlocked for adults you know.</p>')})};
+</script><style>dialog.page button:not(.back)::after{content:'•••';float:right;color:var(--soft);order:9}dialog.page button:not(.back){position:relative;padding-right:46px;background:var(--card)}dialog.page button:not(.back)::after{position:absolute;right:14px;top:18px}dialog.page button.locked::after{content:none}.pop input{width:100%}</style>
+<script>
+let NPC;
+const usd=d=>money(d/1e6);
+const rnd=a=>a[R(a.length)|0];
+function stats(p){return p.st??=Object.fromEntries(['Generosity','Money','Craziness','Health','Smarts','Looks','Willpower','Religiousness'].map(k=>[k,k=='Health'?60+R(40)|0:20+R(70)|0]))}
+function spy(p,back){const l='👁️ Spy';if(S.age<18||!S.agency||!S.agents)return['~'+l,'Needs a spy agency and an agent'];
+return[l,'Send an operative',()=>pop('<h2>Choose an operative</h2>',[...['Agent Mole','Agent Teapot','Agent Gary'].slice(0,S.agents).map(n=>[n,()=>once('s'+p.n,()=>{const secret=rnd(['has a hidden credit card debt','has been secretly taking tap dancing lessons','eats cereal in the car at midnight','has a secret admirer at bowling']);
+pop(`<h2>Intel report</h2><p>${n}: ${p.n} ${secret}.</p>`,[['Blackmail',()=>{S.cash+=.001;p.v=cl(p.v-30);say(`You blackmailed ${p.n} for $1,000.`);back()}],['Spread a rumour',()=>{p.v=cl(p.v-18);say(`Word got out that ${p.n} ${secret}.`);back()}],['Ignore it',back]])})]),['Cancel',back]])]}
+function parent(p){const mum=p.r=='Mother',her=mum?'her':'him';p.off??=(mum?26:29)+(R(8)|0);p.face??=0;
+const st=stats(p),age=S.age+p.off,kid=S.age<18,back=()=>parent(p),icons=age>64?[mum?'👵':'👴']:FACES[mum?'F':'M'];
+const done=(head,msg,v=0)=>{p.v=cl(p.v+v);say(msg);pop(`<h2>${head}</h2><p>${msg}</p>${bar('Relationship',p.v)}`,[['OK',back]])};
+const again=(k,v)=>{S.cnt??={};const key=S.age+p.r+k,n=S.cnt[key]||0;S.cnt[key]=n+1;return Math.round(v/(n+1))};
+const yearly=(k,fn)=>once('m'+p.r+k,fn),row=(l,s,fn)=>[l,s,fn];
+const buy=(cost,fn)=>{if(cost/1e6>S.cash)return pop('<h2>You can’t afford that</h2>',[['OK',back]]);S.cash-=cost/1e6;fn()};
+menu(p.r,[
+[`${icons[p.face%icons.length]} ${p.n} (age ${age})`,bar('Relationship',p.v)+(p.ill?'Ill: '+p.ill:''),Object.assign(()=>{},{drawer:Object.entries(st).map(([k,v])=>bar(k,v)).join('')})],
+['✍️ Edit',`Edit ${her} (God mode)`,()=>{if(!S.god)return pop('<h2>Turn on God mode?</h2><p>It lets you change anyone’s stats. Free.</p>',[['Turn it on',()=>{S.god=1;back()}],['No',back]]);NPC=p;
+pop(`<h2>God mode</h2>${[['Relationship',p.v],...Object.entries(st)].map(([k,v])=>`<div class="m"><span>${k}</span><input type="range" min="0" max="100" value="${v}" aria-label="${k}" oninput="${k=='Relationship'?'NPC.v':'NPC.st.'+k}=+this.value"></div>`).join('')}`,[['Change look',()=>{p.face++;back()}],['Change first name',()=>{p.n=nm()+' '+p.n.split(' ')[1];back()}],['Done',back]])}],
+['#Activities'],
+S.age<6?['~💰 Ask for money','From age 6']:row('💰 Ask for money',`Ask ${her} for money`,()=>yearly('ask',()=>{if(R(100)<(st.Generosity+st.Money+p.v)/3){const x=Math.round(10+R(kid?st.Money:st.Money*55));S.cash+=x/1e6;done('Here you go',`${p.n} gave you ${usd(x)}.`,-2-(R(4)|0))}else done('No',`${p.n} said no.`,-5-(R(6)|0))})),
+row('😘 Compliment',`Pay ${her} a compliment`,()=>done('Aww',`You told ${p.n} ${rnd(['they give the best advice','their cooking is unbeatable','they look great today'])}.`,again('c',5+R(11)))),
+row('💬 Conversation',`Have a conversation with ${her}`,()=>done('Conversation',`You talked about ${rnd(['the weather','your dreams','the neighbours','old photos'])}. ${st.Craziness>60?p.n+' somehow brought up aliens.':st.Smarts>60?p.n+' made a sharp point.':p.n+' nodded along happily.'}`,again('t',4+R(9)))),
+row('👨‍⚕️ Doctor',`Take ${her} to the doctor`,()=>yearly('doc',()=>buy(kid?0:150,()=>{st.Health=cl(st.Health+10+R(16));let m=`${p.n} had a check-up.`;if(p.ill&&R(1)<.7){m=`The doctor cured ${p.n}’s ${p.ill}.`;p.ill=0}done('Doctor',m,5+(R(6)|0))}))),
+row('😎 Deal',`Sell something to ${her}`,()=>{if(!S.own.length)return pop('<h2>You have nothing to sell</h2><p>Buy something in Assets first.</p>',[['OK',back]]);menu('Sell what?',S.own.map((o,i)=>[o,'',()=>{if(R(100)<(st.Craziness+100-st.Willpower+p.v)/3){const v={'🚲 Bike':350,'🚗 Car':40000,'🏠 House':1200000,'🏰 Mansion':18e6,'🛥️ Yacht':60e6}[o]||100;S.own.splice(i,1);S.cash+=v/1e6;done('Sold',`${p.n} bought your ${o} for ${usd(v)}.`,-2)}else done('No sale',`${p.n} didn’t want your ${o}.`,-6)}]))}),
+row('🎁 Gift',`Give ${her} a gift`,()=>menu('Choose a gift',[['🍫 Chocolates',12],['💐 Flowers',40],['🧥 Big Break hoodie',60],['⌚ Rolex',12000]].map(([g,c])=>[g,usd(c),()=>yearly('gift',()=>buy(c,()=>R(100)<st.Craziness/4?done('Oh',`${p.n} hated the ${g}.`,-8):done('A present',`${p.n} loved the ${g}.`,10+Math.min(20,c/500+R(10)|0))))]))),
+row('💸 Give money',`Give ${her} some money`,()=>menu('How much?',[[100,5],[1000,10],[10000,17],[100000,25]].map(([c,v])=>[usd(c),'',()=>yearly('give',()=>buy(c,()=>{st.Money=cl(st.Money+v);done('Generous',`You gave ${p.n} ${usd(c)}.`,v)}))]))),
+row('🤬 Insult',`Insult ${her}`,()=>{const loud=st.Craziness>65;done('Ouch',loud?`You insulted ${p.n}, who yelled back so loudly the neighbours came round.`:`You insulted ${p.n}’s cooking.`,-15-(R(21)|0));if(loud)S.happy=cl(S.happy-10)}),
+row('🎭 Movie theatre',`Go to the movies with ${her}`,()=>buy(kid?0:30,()=>{S.happy=cl(S.happy+6);done('At the movies',`You saw a ${rnd(['horror film','comedy','musical','western'])}. ${p.n} ${rnd(['loved it','cried','talked all the way through'])}.`,again('m',8+R(11)))})),
+recruit(p,back),
+row('🕰️ Spend time',`Spend time with ${her}`,()=>{S.happy=cl(S.happy+5);done('Quality time',`You and ${p.n} ${rnd(['watched TV','went for a walk','cooked dinner','did a jigsaw'])}.`,again('s',6+R(10)))}),
+spy(p,back)])}
+function recruit(p,back,age=18){const l='🤝 Recruit';if(!S.cult||S.age<18||age<18||p.cult)return['~'+l,p.cult?'Already a member':!S.cult?'You don’t have a cult':'Adults only'];
+const s=stats(p);return[l,'Recruit them for your cult',()=>once('r'+p.n,()=>{let m;if(R(150)<p.v+50-(s.Willpower+s.Smarts+s.Religiousness)/4){p.cult=1;m=`${p.n} joined your cult.`}else{p.v=cl(p.v-10);m=`${p.n} said absolutely not.`}say(m);pop(`<h2>Recruitment</h2><p>${m}</p>`,[['OK',back]])})]}
+const sa=assets;assets=()=>{sa();if(!S.own.length)$('d').querySelectorAll('button').forEach(b=>{if(b.textContent=='Nothing yet')b.classList.add('empty')});if(S.age<18)return;btn('#Spy agency');
+if(!S.agency)btn('🕵️ Open a spy agency<small>$5m</small>',()=>{if(S.cash<5)return pop('<h2>You can’t afford that</h2>');S.cash-=5;S.agency=1;say('You opened a very discreet spy agency.');assets()});
+else btn(`🕵️ Hire an agent<small>${S.agents||0} of 3 hired, $200,000 each</small>`,()=>{if((S.agents||0)<3&&S.cash>=.2){S.cash-=.2;S.agents=(S.agents||0)+1}assets()})};
+const ha=ageUp;ageUp=()=>{ha();S.ppl.filter(p=>p.st).forEach(p=>{p.st.Health=cl(p.st.Health-(p.ill?8:1));if(!p.ill&&R(1)<.08){p.ill=rnd(['flu','bad back','high blood pressure']);say(`🤒 ${p.n} is ill: ${p.ill}.`)}});draw()};
+</script><style>
+dialog.page button:not(.back){transition:transform 80ms ease-out,background-color 60ms ease}
+dialog.page button:not(.back):active{background:var(--line);transform:scale(.985)}
+dialog.page button.shake{animation:shake .25s!important}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+dialog[open].page,dialog.page button{animation:none}
+dialog[open].page.push{animation:drop .22s ease-out}
+dialog[open].page.gone{animation:none;transform:translateY(100%);transition:transform .22s ease-out}
+@keyframes drop{from{transform:translateY(100%)}}
+.ghost{position:fixed;overflow:hidden;background:var(--bg);z-index:5;pointer-events:none;transition:transform .22s ease-out}
+.ghost.up{transform:translateY(100%)}
+.drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease-out}
+.drawer>div{min-height:0;overflow:hidden;transform:scaleY(0);transform-origin:top;transition:transform .22s ease-out}
+.drawer .m{padding:0 16px}
+.drawer.open{grid-template-rows:1fr}.drawer.open>div{transform:none}
+dialog[open]#m.drop{margin:auto auto 0;border-radius:18px 18px 0 0;animation:drop .22s ease-out}
+dialog[open]#m.drop.out{transform:translateY(100%);opacity:1;transition:transform .22s ease-out}
+#m::backdrop{background:rgba(0,0,0,.45);animation:fade .15s}@keyframes fade{from{opacity:0}}
+dialog[open]#m{border:0;border-radius:14px;padding:0 14px 14px;animation:spring .18s ease-out}
+@keyframes spring{from{transform:scale(.88);opacity:0}}
+dialog[open]#m.out{animation:none;transform:scale(.92);opacity:0;transition:.12s}
+#m h2{margin:0 -14px 12px;padding:14px;background:var(--top);color:#fff}#m p{text-align:center}
+.bar i{background:#388e3c;transition:width .45s cubic-bezier(.22,1,.36,1),background-color .45s}
+.bar i.warn{background:#f59e0b}.bar i.bad{background:#dc2626}
+.delta{position:absolute;right:46px;bottom:4px;font-weight:800;animation:rise .7s forwards}
+@keyframes rise{to{transform:translateY(-14px);opacity:0}}
+</style>
+<dialog id="m" class="pop"></dialog>
+<script>
+const CHEV='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Back"><path d="M10 3L5 8l5 5"/></svg>';
+let rendered,cur=null,stack=[],nav='',ac;
+const seen={},roots={Relationships:()=>people(),Job:()=>jobs(),Activities:()=>acts(),Assets:()=>assets(),Actor:()=>auditions()};
+function sound(f,len){if(S.mute)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}}
+bar=(n,v)=>`<div class="m"><span>${n}</span><span class="bar"><i class="${tone(v)}" data-v="${cl(v)}" style="width:${cl(v)}%"></i></span></div>`;
+function animate(title){const d=$('d');if(!d.querySelectorAll)return;d.querySelectorAll('button .bar i[data-v]').forEach(i=>{const b=i.closest('button'),k=title+'|'+b.textContent.replace(/\d+/g,'').slice(0,30)+'|'+i.closest('.m').textContent,v=+i.dataset.v,old=seen[k];seen[k]=v;
+if(old==null||old==v)return;i.style.transition='none';i.style.width=old+'%';i.offsetWidth;i.style.transition='';i.style.width=v+'%';
+})}
+btn=(h,f,c)=>{const d=$('d');if(h[0]=='#'){const e=document.createElement('h4');e.textContent=h.slice(1);return d.append(e)}
+const b=document.createElement('button'),lock=h[0]=='~';b.innerHTML=lock?h.slice(1):h;b.className=lock?'locked':c||'';b.onpointerdown=()=>sound(520,.015);
+b.onclick=()=>{if(lock){b.className='locked';b.offsetWidth;b.className='locked shake';return setTimeout(()=>pop(`<h2>🔒 Locked</h2><p>${h.slice(1)}</p>`),250)}
+if(c=='back')return goBack();if(b.classList.contains('act')||b.classList.contains('go')){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),350)}if(f?.drawer)return b.nextSibling.classList.toggle('open');const was=cur,title=nav;rendered=0;f&&f();draw();
+if(rendered){if(nav!=title&&was){stack.push(was);if(d.querySelector)d.querySelector('.back').innerHTML=CHEV}}else if(!$('m').open&&!Q.length)shut();next()};(c=='back'&&d.querySelector('h2')||d).append(b);if(f?.drawer){const w=document.createElement('div');w.className='drawer';w.innerHTML=`<div>${f.drawer}</div>`;d.append(w)}};
+function shut(){document.body.classList.remove('sub');$('d').close();stack=[];cur=null;nav=''}
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,EASE={duration:320,easing:'cubic-bezier(.25,.8,.35,1)'};
+function ghost(d){const r=d.getBoundingClientRect(),g=document.createElement('div');g.className='ghost';g.y=d.scrollTop;g.append(...d.childNodes);
+Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});return g}
+// forward: the new page drops down from above. Back: the old page lifts away upwards.
+function slide(g,back,d){if(calm())return g.remove();
+if(back){g.style.zIndex=5;g.animate([{transform:'translateY(0)'},{transform:'translateY(-100%)'}],{...EASE,fill:'forwards'}).onfinish=()=>g.remove();return}
+g.style.zIndex=-1;const h=d.clientHeight;[...d.children].filter(c=>c!==g).forEach(c=>c.animate([{transform:`translateY(-${h}px)`},{transform:'translateY(0)'}],EASE));
+g.animate([{opacity:1},{opacity:0}],{...EASE,fill:'forwards'}).onfinish=()=>g.remove()}
+function goBack(){const d=$('d');if(!stack.length){d.className='page gone';document.body.classList.remove('sub');return setTimeout(shut,220)}
+const to=stack.pop(),g=ghost(d);cur=null;to();d.className='page';draw();queueMicrotask(()=>{d.append(g);g.scrollTop=g.y;slide(g,true,d)})}
+menu=(title,items,still)=>{if(/[.]$/.test(title))return pop(`<h2>${title}</h2>`,items.length?items.map(([a,s,f])=>[a,f]):null);
+const d=$('d'),m=$('m'),fresh=!d.open||nav!=title;if(!d.open){stack=[];cur=null}
+document.documentElement.style.setProperty('--hh',document.querySelector('header').getBoundingClientRect().bottom+'px');document.body.classList.add('sub');
+if(d.open&&fresh&&!still&&d.childNodes.length){const g=ghost(d);queueMicrotask(()=>{d.append(g);g.scrollTop=g.y;slide(g,false,d)})}
+const opening=!d.open;nav=title;rendered=1;cur=roots[title]||(()=>menu(title,items));
+d.className='page'+(opening&&!still?' push':'');d.innerHTML=`<h2>${title}</h2>`;btn(stack.length?CHEV:'✕',null,'back');
+items.forEach(([a,s,f])=>btn(a+(s?`<small>${s}</small>`:''),f));
+if(!d.open){d.showModal();if(m.open){m.close();m.showModal()}d.scrollTop=0}else if(fresh)d.scrollTop=0;animate(title)};
+next=()=>{const m=$('m');if(m.open||!Q.length)return;const[h,list]=Q.shift();let used=0;const pick=/Choose an operative|God mode/.test(h)?' drop':'';m.className='pop'+pick;m.innerHTML=h;
+list.forEach(([l,f])=>{const b=document.createElement('button');b.innerHTML=l;b.onclick=()=>{if(used++)return;sound(180,.07);m.className='pop out'+pick;setTimeout(()=>{m.close();rendered=0;f&&f();draw();next()},220)};m.append(b)});m.showModal()};
+$('m').oncancel=e=>e.preventDefault();$('d').oncancel=e=>{e.preventDefault();goBack()};
+const sa2=acts;acts=()=>{sa2();btn(`🔊 Sounds<small>${S.mute?'Off':'On'}</small>`,()=>{S.mute=!S.mute;acts()})};
+</script>
+<style>
+.act{display:flex;align-items:center;gap:12px;text-align:left}dialog.page button.act:not(.back){padding:10px 46px 10px 16px}
+.act svg,dialog .act svg{width:34px;height:34px;flex:none;margin:0;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act.off{opacity:.4}.badge{font-style:normal;position:absolute;right:12px;top:50%;translate:0 -50%;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;color:#ffe08a;background:#1f7a3f;border:2px solid #e9b93c}
+dialog.page button.edit::after,dialog.page button.who::after{content:none}
+.rel{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:13px}.rel .bar,button .rel .bar{flex:1;margin:0}
+dialog.page .back{display:flex;align-items:center;justify-content:center;height:40px;padding:0 0 2px;line-height:1;text-align:center;background:#24183d;color:#fff;border:2px solid #fff}
+.pop input{width:100%}
+</style>
+<script>
+const IC={edit:'M5 27l2-7L22 5l5 5-15 15z',ask:'M4 9h26v16H4zM17 13v8M14 17h6',comp:'M17 28S4 20 6 11c2-6 9-5 11 0 2-5 9-6 11 0 2 9-11 17-11 17z',chat:'M4 6h26v18H15l-7 6v-6H4z',doc:'M13 4h8v9h9v8h-9v9h-8v-9H4v-8h9z',deal:'M6 6h12l11 11-12 12L6 18zM12 12h.1',gift:'M5 13h24v16H5zM17 13v16M4 13h26M17 13C8 12 9 3 17 13c8-10 9-1 0 0',give:'M17 4v26M23 9c-3-3-12-3-12 3s12 3 12 10-9 7-13 3',insult:'M19 3L7 20h9l-2 11 13-18h-9z',movie:'M4 11h26v18H4zM4 11l3-7 24 2-1 5M13 5l3 6M22 6l3 5',recruit:'M13 15a5 5 0 100-10 5 5 0 000 10zM4 29c0-12 18-12 18 0M27 10v10M22 15h10',time:'M17 30a13 13 0 100-26 13 13 0 000 26zM17 9v8l6 4',spy:'M3 17s5-9 14-9 14 9 14 9-5 9-14 9S3 17 3 17zM17 21a4 4 0 100-8 4 4 0 000 8z'};
+const GIFTS=[['Box of Artisanal Chocolates',35,'good'],['Bouquet of Fresh Roses',60,'good'],["'World's Okayest Parent' Mug",15,'risky'],['Cordless Vacuum Cleaner',250,'risky'],['18k Gold Pendant Necklace',1800,'luxury'],['Brand New Luxury Sedan',42000,'luxury']];
+const EM={baby:'👶',bc:'💊',anniv:'💞',counsel:'🛋️',elope:'💘',love:'❤️',split:'👋',wed:'💒',propose:'💍',edit:'✏️',ask:'💰',comp:'😘',chat:'👥',doc:'👨‍⚕️',deal:'😎',gift:'🎁',give:'💸',insult:'🤬',movie:'🎭',recruit:'🤝',time:'🕰️',spy:'🕵️',video:'📹',concert:'🎤',out:'❤️'};
+const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const screen=p=>{
+const par=p.r=='Mother'||p.r=='Father',fr=p.r=='Friend',fam=['Sibling','Child','Nephew'].includes(p.r);if(fam)kin(p);else if(!par){if(fr)p.g??=gOf(p.n)??(Math.random()<.5?'M':'F');else init(p)}
+if(par)p.g=p.r=='Mother'?'F':'M';const mum=par?p.r=='Mother':p.g=='F',o=mum?'her':'him',P=mum?'her':'his',Sub=mum?'She':'He';
+p.off??=par?(mum?26:29)+rn(0,7):rn(-1,1);p.face??=0;const st=stats(p),age=fam?ageOf(p):par||fr?Math.max(5,S.age+p.off):p.age,adult=S.age>=18&&age>=18,N=p.n;p.money??=st.Money*1000;
+const back=()=>{p.anv=0;while(stack.at(-1)?.who===p)stack.pop();screen(p)},bank=()=>S.cash*1e6,move=x=>S.cash+=x/1e6;
+let K;const family=['Mother','Father','Sibling','Child','Nephew'];
+const end=(t,x,d=0)=>{p.yr??={};const k=K,broke=t.startsWith('Insufficient');K=null;if(k&&!broke){const n=p.yr[k]=(p.yr[k]||0)+1;
+if(d>0){if(n==2)d=Math.max(1,Math.round(d*.35));else if(n>2)d=0;
+if((k=='chat'||k=='comp')&&d&&Math.random()<.2){d=0}
+if(st.Craziness>65&&['party','prank','concert','hook'].includes(k))d=Math.round(d*1.4)}
+else if(d<0){if(st.Willpower>70&&['recruit','deal','rumor'].includes(k))d=Math.round(d*1.5);
+if(family.includes(p.r)&&!['insult','deal','rumor','recruit','spy'].includes(k))d=Math.max(Math.round(d/2),Math.min(0,50-p.v))}}
+const par1=p.r=='Mother'||p.r=='Father',cap=v=>v[0].toUpperCase()+v.slice(1),
+named=(t,first,rest)=>cap(t.replace(N,'\u0001').replaceAll(N,rest).replace('\u0001',first).replace(/,’s/g,'’s,').replace(/,,/g,',').replace(/,([.!?])/g,'$1')).replace(/([.!?] )([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+const logged=par1?named(x,'my '+rel,'my '+rel):named(x,p.r=='Partner'||p.r=='Friend'?N:`my ${rel}, ${N},`,N);
+x=par1?named(x,'your '+rel,'your '+rel):named(x,`your ${rel}, ${N},`,N);if(broke);else if(d>=0)t={comp:'Big fan',love:'Afternoon delight',chat:'Let’s talk',time:'Good times',give:'Nice going',gift:'Should I gift wrap it?',movie:'Magnifique'}[k]||t;else if(k=='insult')t='Take that';
+const score=d>0?cl(20+d*4+rn(-10,25)):d<0?rn(0,15):rn(20,50),lab={comp:'Appreciation',gift:'Appreciation',give:'Appreciation',chat:'Agreement',movie:'Enjoyment',deal:'Dealing',love:'Enjoyment'}[k];
+const meters=!lab||broke?'':k=='movie'||k=='love'?bar('Your Enjoyment',rn(15,100))+bar(P[0].toUpperCase()+P.slice(1)+' Enjoyment',score):bar(k=='chat'||k=='deal'?lab:P[0].toUpperCase()+P.slice(1)+' '+lab,score);
+if(!broke)say(logged);if(p.anv){p.anv=0;if(!broke)p.annivAt=S.age}pop(`<div class="res"><h2>${t}</h2><p>${x}</p>${meters}</div>`,[['OK',()=>{p.v=cl(p.v+d);broke?back():shut()}]])};
+const tally=k=>{S.cnt??={};const key=S.age+p.r+k;return S.cnt[key]=(S.cnt[key]||0)+1};
+const tired=()=>1;
+const short=c=>bank()<c&&(end('Insufficient Funds',`You need ${usd(c)} for that.`),1);
+const row=(i,label,fn,off)=>[`<span class="ico">${EM[i]}</span><span><b>${label.replace('<small>','</b><small>')}${label.includes('<small>')?'':'</b>'}</span>`,'',off?()=>pop(`<h2>🔒 Locked</h2><p>${off}</p>`):fn];
+const acts={
+ask(){const n=1,g=st.Generosity;if(p.money<50)return end('No Money',`${N} said ${Sub.toLowerCase()}’s broke right now.`,-2);
+if(g>65||Math.random()<(g*.5+p.v*.4)/100){const x=Math.max(10,rn(15,Math.round(Math.max(15,Math.min(p.money*.15,adult?2500:150)))));move(x);p.money-=x;end('Success!',`${N} smiled and handed you ${usd(x)}!`,g>65?0:g<30?-rn(4,7):-rn(1,3))}else end('Refused',`${N} refused and told you to earn it yourself.`,g<30?-rn(5,10):-rn(2,5))},
+comp(){const l=rnd([`You told ${N} ${Sub.toLowerCase()} looks radiant today.`,`You complimented ${N} on ${P} sense of humour.`,`You told ${N} ${Sub.toLowerCase()} has always inspired you.`,`You praised ${N}’s cooking.`]),f=tired('comp');
+p.v>15||Math.random()>.25?end('Compliment',`${l} ${Sub} blushed and thanked you!`,Math.round(rn(6,14)*f)):end('Compliment',`${l} ${Sub} rolled ${P} eyes and accused you of sucking up.`,-4)},
+chat(){end('Conversation',`You and ${N} ${rnd(['talked about childhood memories','swapped local gossip','had a heart-to-heart about the future','argued about pineapple on pizza','debated whether cats or dogs are better'])}. You both enjoyed it.`,Math.round(rn(5,12)*tired('chat')))},
+doc(){if(short(150))return;move(-150);const cured=p.ill&&Math.random()<.75,was=p.ill;if(cured)p.ill=0;st.Health=cl(st.Health+rn(10,22));end('Doctor Visit',cured?`The treatment cured ${N}’s ${was}!`:`You paid $150 for ${N}’s check-up.`,rn(6,12))},
+deal(){S.inv??=[['Mystery Brownies',120,.35],['Replica Luxury Watch',450,.15]];const worth={'🚲 Bike':350,'🚗 Car':40000,'🏠 House':12e5,'🏰 Mansion':18e6,'🛥️ Yacht':6e7};
+const items=[...S.inv.map(a=>({a,list:S.inv,n:a[0],c:a[1],risk:a[2]})),...S.own.map(a=>({a,list:S.own,n:a,c:worth[a]||100,risk:0}))];
+menu('Sell what?',items.map(it=>[it.n,usd(it.c),()=>{if(Math.random()<(st.Craziness*.5+p.v*.3-st.Willpower*.2)/100*(st.Willpower>70?.4:1)){const x=Math.round(it.c*(1+rn(10,40)/100));move(x);it.list.splice(it.list.indexOf(it.a),1);end('Deal Closed',`${N} bought your ${it.n} for ${usd(x)}!`,-3)}else if(Math.random()<it.risk&&st.Willpower>50)end('Busted!',`${N} was furious and called the authorities!`,-35);else end('Deal Rejected',`${N} told you to get that out of the house.`,-12)}]))},
+gift(){menu('Choose a gift',GIFTS.map(([g,c,t])=>[g,usd(c),()=>{if(short(c))return;move(-c);t=='risky'&&(st.Willpower>55||st.Craziness<40)?end('Awkward…',`${Sub} looked offended by the ${g}.`,-rn(10,20)):end('Gift Accepted',`${N} loved the ${g}!`,t=='luxury'?rn(25,45):rn(10,22))}]))},
+give(){const max=Math.floor(bank());if(max<10)return end('Insufficient Funds','You need at least $10 to give.');let v=10;S.amt=10;
+pop(`<h2>How much?</h2><p id="amt">$10</p><input type="range" aria-label="Amount" min="10" max="${max}" value="10" oninput="S.amt=+this.value;document.getElementById('amt').textContent=money(S.amt/1e6)">`,[['Give',()=>{const x=S.amt;move(-x);p.money+=x;end('Generous Gift',`You gave ${N} ${usd(x)}. ${Sub} was deeply grateful!`,Math.min(35,Math.max(5,Math.round(Math.log10(x)*8))))}],['Cancel',back]])},
+insult(){const l=rnd([`You called ${N} a washed-up has-been.`,`You told ${N} ${P} fashion sense is stuck in the Stone Age.`,`You mocked ${N} in front of the neighbours.`,`You said ${N} has the personality of wet cardboard.`]);
+if(adult&&Math.random()<(st.Craziness>65?.55:.08)){const d=rn(8,20);S.health=cl(S.health-d);end('Assaulted!',`${l} ${N} snapped and slapped you! (-${d}% Health)`,-rn(25,40))}else end('Insult',`${l} ${Sub} looked hurt and furious.`,-rn(18,30))},
+movie(){const c=adult?30:0;if(short(c))return;move(-c);S.happy=cl(S.happy+8);end('Movie Theater',`You and ${N} saw ${rnd(['a sci-fi blockbuster','a tear-jerking indie drama','a chaotic action sequel','a cheesy romcom'])}.`,Math.round(rn(9,16)*tired('movie')))},
+recruit(){if(Math.random()<(p.v*.5-st.Willpower*.35-st.Smarts*.25+40)/100*(st.Willpower>70?.4:1)){p.cult=1;end('Follower Converted!',`${N} joined your commune!`,10)}else end('Recruitment Failed',`${N} wants nothing to do with it.`,-15)},
+time(){S.happy=cl(S.happy+6);end('Quality Time',rnd([`You went for a long walk with ${N}.`,`You and ${N} binged a true-crime series.`,`You grabbed coffee and pastries with ${N}.`,`You helped ${N} organise the garage.`]),Math.round(rn(8,15)*tired('time')))},
+spy(){pop('<h2>Choose an operative</h2>',[...[['Agent Mole',82],['Agent Teapot',65],['Agent Gary',45]].slice(0,S.agents).map(([a,k])=>[`${a} (skill ${k})`,()=>{if(Math.random()*100>=k)return end('Operative Spotted!',`${N} caught ${a} snooping and suspects you.`,-25);
+const secret=`${Sub} ${rnd(['has been secretly funding a cousin’s failed startup','keeps cash taped under the dresser','runs an anonymous neighbourhood drama blog','faked an injury to get out of jury duty'])}.`;
+pop(`<h2>Intel Report (${a})</h2><p>${secret}</p>`,[['Blackmail for Cash',()=>{const x=Math.min(1000,p.money);move(x);p.money-=x;end('Blackmail',`${N} paid you ${usd(x)}.`,-30)}],['Spread Rumor',()=>end('Rumor',`Word got round about ${N}.`,-18)],['Keep Quiet',shut]])}]),['Cancel',back]])},
+edit(){NPC=p;pop(`<h2>God mode</h2>${[['Relationship',p.v],...Object.entries(st)].map(([k,v])=>`<div class="m"><span>${k}</span><input type="range" min="0" max="100" value="${v}" aria-label="${k}" oninput="${k=='Relationship'?'NPC.v':'NPC.st.'+k}=+this.value"></div>`).join('')}`,[...(fam?[]:[['Change look',()=>{p.face++;back()}]]),['Change first name',()=>{p.n=nm(p.g)+' '+p.n.split(' ')[1];back()}],['Done',back]])}};
+const icons=par?(age>64?[mum?'👵':'👴']:FACES[mum?'F':'M']):fam?[avatar(p)]:FACES[p.g];
+const gone=(t,x,f)=>{say(x);pop(`<h2>${t}</h2><p>${x}</p>`,[['OK',()=>{f();shut()}]])};
+const fun=(t,c,joy,lo,hi,k,x)=>{if(short(c))return;move(-c);S.happy=cl(S.happy+joy);end(t,x,Math.round(rn(lo,hi)*tired(k)))};
+Object.assign(acts,{
+out(){if(S.ppl.some(x=>x.r=='Partner'))return end('Awkward',`${N} reminds you that you’re taken.`,-5);
+if(Math.random()<(p.v*.5+S.looks*.35+st.Craziness*.15)/100){p.v=cl(p.v+15);Object.assign(p,{r:'Partner',age,since:S.age,married:0,eng:0});end("It’s Official!",`${N} said yes. You are now dating!`)}else end('Friendzoned',`${N} values the friendship too much to risk it.`,-rn(12,22))},
+hook(){if(Math.random()<(st.Craziness*.45+p.v*.35+S.looks*.2-st.Willpower*.2)/100){S.happy=cl(S.happy+12);end('Hook Up',`Things got spontaneous with ${N}. You agreed to keep it casual.`,rn(5,14))}else end('Rejected',`${N} said that would make things weird.`,-rn(10,18))},
+concert(){fun('Concert',85,10,10,18,'concert',`You and ${N} went to ${rnd(['a synth-pop show','a sold-out rock tour','a local punk gig','a summer music festival'])} and sang your lungs out!`)},
+party(){S.happy=cl(S.happy+9);const wild=adult&&st.Craziness>65&&Math.random()<.35;if(wild)S.health=cl(S.health-8);end(wild?'Wild Night':'Party',wild?`You and ${N} partied until sunrise! (-8% Health)`:`You and ${N} had a blast at ${adult?rnd(['a rooftop party','a house party across town','a VIP lounge','a bonfire']):'a birthday party'}.`,Math.round((wild?rn(12,20):rn(8,15))*tired('party')))},
+prank(){const x=rnd([`You put blue food dye in ${N}’s body wash.`,`You left a fake parking ticket for ${N}.`,`You air-horned ${N} during a nap.`,`You swapped ${N}’s sugar and salt.`]);st.Craziness>50||(p.v>65&&Math.random()>.45)?end('Prank Success!',`${x} ${Sub} couldn’t stop laughing.`,rn(4,10)):end('Prank Backfired',`${x} ${Sub} stormed off!`,-rn(15,28))},
+rumor(){const x=rnd([`You said ${N} still sleeps with a nightlight.`,`You said ${N} got banned from the local buffet.`,`You said ${N} is a secret flat-earther.`,`You said ${N} cries at food adverts.`]);Math.random()<(st.Willpower>70?.88:.6)?end('Rumor Traced Back!',`${x} ${Sub} found out and confronted you!`,-rn(22,38)):end('Rumor Spread',`${x} ${Sub} has no idea it was you.`)},
+video(){if(p.videoAt===S.age)return end('Already Filmed',`You and ${N} already did a collab this year.`);p.videoAt=S.age;const viral=S.looks+st.Craziness>120&&Math.random()<.4,x=viral?rn(400,2500):rn(25,180);move(x);end(viral?'Video Went Viral!':'Collab Uploaded',`You and ${N} filmed ${rnd(['a 24-hours-handcuffed challenge','a hot sauce taste test','a secrets Q&A','a prank compilation'])} and earned ${usd(x)}.`,Math.round(rn(8,16)*tired('video')))},
+prem(){fun('Red Carpet Premiere',140,0,11,18,'prem',`You and ${N} dressed up for ${rnd(['an indie sci-fi premiere','a star-packed action premiere','a documentary screening'])}.`)},
+unfriend(){pop(`<h2>Unfriend ${N}?</h2>`,[['Keep them',back],['Unfriend',()=>gone('Friendship Ended',`You cut ties with ${N}.`,()=>S.ppl=S.ppl.filter(x=>x!==p))]])},
+split(){const m=p.married;pop(`<h2>${m?'Divorce':'Break up with'} ${N}?</h2>${m?'<p>Costs a third of your money.</p>':''}`,[['Stay together',back],[m?'Divorce':'Break Up',()=>gone(m?'Divorced':'Broke Up',`You and ${N} are over.`,()=>{if(m)S.cash*=.67;p.r='Ex';p.married=p.eng=0})]])},
+date(){fun('Romantic Date',90,10,10,18,'date',`You took ${N} on a ${rnd(['candlelit rooftop dinner','sunset beach picnic','late-night arcade run','stargazing drive'])}. Sparks flew!`)},
+love(){S.happy=cl(S.happy+14);const hot=p.v>60;end('Intimate Night',hot?`You and ${N} spent a passionate evening together.`:`You spent the night together, though things felt distant.`,hot?Math.round(rn(8,15)*tired('love')):2)},
+baby(){if(p.babyAt===S.age)return end('Already Tried',`You and ${N} have already tried this year.`);p.babyAt=S.age;if(p.v<60||Math.random()<.6)return end('Not This Year','No baby news yet.');S.ppl.push({n:nm()+' '+S.n.split(' ')[1],r:'Child',v:100,born:S.age,with:N});end('A Baby!',`You and ${N} welcomed a child.`,8)},
+propose(){menu('Choose a ring',[['Cubic Zirconia Band',250,15],['Sterling Silver Solitaire',1400,45],['18k Gold Emerald Ring',6500,75],['2-Carat Platinum Diamond Ring',24000,98]].map(([g,c,q])=>[g,usd(c),()=>{if(short(c))return;move(-c);if(p.v>=65&&Math.random()<(p.v*.55+q*.35-st.Craziness*.1)/100){p.eng=1;end(`${Sub} Said Yes!`,`${N} accepted the ${g}!`,25)}else end('Proposal Rejected',`${N} isn’t ready for marriage yet.`,-rn(20,35))}]))},
+wed(){if(short(3500))return;move(-3500);p.married=1;p.eng=0;S.happy=cl(S.happy+25);end('Just Married!',`You and ${N} exchanged vows.`,30)},
+counsel(){if(short(300))return;move(-300);Math.random()<(st.Willpower+st.Smarts)/200+.35?end('Breakthrough Session',`You and ${N} resolved some big issues.`,rn(16,28)):end('Tense Session','You spent the hour arguing over who was at fault.',-rn(6,12))}});
+for(const k in acts){const f=acts[k];acts[k]=()=>{K=k;if(['comp','chat','time','ask'].includes(k)&&(p.yr?.[k]||0)>=2)return end('Enough Already',`${N} is getting tired of being pestered.`,-rn(2,5));f()}}
+const rel=(par?p.r:fr?'friend':label(p)).toLowerCase(),Rel=rel[0].toUpperCase()+rel.slice(1);
+const sure=(q,f)=>pop(`<div class="cfm"><h2>Confirm</h2><p>Are you sure you want to ${q}?</p></div>`,[['Yes',f],['Cancel',back]]);
+const card=(icon,head,body,btns,tag=Rel,who=true)=>pop(`<div class="prof"><div class="rib">${who?`<span>${icons[p.face%icons.length]}</span><b>${N}</b>`:'<b></b>'}<i>${tag}</i></div><div class="ttl">${icon} ${head}</div><div class="rows">${body}</div></div>`,[['✕',back],...btns]);
+const select=(label,names)=>`<label>${label}</label><select aria-label="${label}" onchange="S.sel=+this.value">${names.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select>`;
+const ask0=acts.ask,insult0=acts.insult;
+Object.assign(acts,{
+ask(){sure(`ask your ${rel} for money`,ask0)},
+insult(){sure(`insult your ${rel}`,insult0)},
+deal(){const junk=[['Some purple hair dye',9,0],['A homemade postcard',3,0],['A vintage video game',45,0],['Some sleeping gummies',14,.2],['A jade plant',22,0],['A gig poster',18,0],['An energy drink',4,0],['A canister of whipped cream',7,0],['A replica luxury watch',450,.15]];
+const worth={'🚲 Bike':350,'🚗 Car':40000,'🏠 House':12e5,'🏰 Mansion':18e6,'🛥️ Yacht':6e7};
+const items=[...junk.map(([n,c,risk])=>({n,c,risk})),...S.own.map(a=>({a,n:a,c:worth[a]||100,risk:0,own:1}))];S.sel=0;
+card('😎','Deal',`<p>Sell your ${rel} something today!</p>`+select('Pick an item:',items.map(i=>i.n)),[[`Make ${o} an offer`,()=>{const it=items[S.sel];sure(`try to sell something to your ${rel}`,()=>{const what=it.own?'your '+it.n:it.n.toLowerCase();
+if(p.soldAt===S.age)return end('Not Again',`${N} has bought enough from you this year.`,-2);
+if(Math.random()<(st.Craziness*.5+p.v*.3-st.Willpower*.2)/100*(st.Willpower>70?.4:1)){const x=it.own?Math.round(it.c*rn(60,90)/100):it.c;p.soldAt=S.age;move(x);if(it.own)S.own.splice(S.own.indexOf(it.a),1);end('I picked the best for you',`You sold ${what} to ${N} for ${usd(x)}.`,-1)}
+else if(Math.random()<it.risk&&st.Willpower>50)end('Busted!',`${N} was furious and called the authorities!`,-35);else end('Maybe next time',`You tried to sell ${what} to ${N}, but ${Sub.toLowerCase()} declined the offer.`,-rn(3,8))})}]])},
+gift(){const g=age<13?[['Teddy bear',20,'good'],['Box of crayons',8,'good'],['Storybook',10,'good'],['Building blocks',35,'good'],['Bicycle',150,'good']]:[['Media player',40,'good'],['Fruitcake',25,'risky'],['Wreath of assorted flowers',59,'good'],['Barbecue grill',149,'good'],['Leaf blower',198,'risky'],...GIFTS.filter(x=>par||!x[0].includes('Parent'))];S.sel=0;
+card('🎁','Gift',`<p>Give your ${rel} a gift today!</p>`+select('Pick your gift:',g.map(([n,c])=>`${n} (${usd(c)})`)),[[`Give it to ${o}`,()=>{const[n,c,t]=g[S.sel];if(short(c))return;move(-c);t=='risky'&&(st.Willpower>55||st.Craziness<40)?end('Awkward…',`You gave ${N} a present: ${n.toLowerCase()}.`,-rn(4,12)):end('Gift',`You gave ${N} a present: ${n.toLowerCase()}.`,t=='luxury'?rn(20,35):rn(7,15))}]])},
+give(){const max=Math.min(10000,Math.floor(S.cash*1e6));if(max<10)return end('Insufficient Funds','You need at least $10 to give.');const min=max<100?10:100;S.amt=min;
+card('💸','Give Money',`<p>Give your ${rel} some money today!</p><div><b>Bank Balance:</b> ${usd(S.cash*1e6)}</div><label>Amount <output id="amt">${usd(min)}</output></label><input type="range" aria-label="Amount" min="${min}" step="${min}" max="${max}" value="${min}" oninput="S.amt=+this.value;document.getElementById('amt').textContent=money(S.amt/1e6)">`,[[`Give it to ${o}`,()=>{const x=S.amt;move(-x);p.money+=x;end('Nice going',`You gave ${N} ${usd(x)}.`,Math.min(25,Math.max(3,Math.round(Math.log10(x)*5))))}]])},
+movie(){const[t,g]=rnd([['The Lighthouse Picnic','Drama'],['Forgetting Sandra Ham','Romantic Comedy'],['Laser Grandma 2','Action'],['What Creaks Upstairs','Horror'],['The Last Sock','Animation']]);
+card('🎭','Movie Theater',`<p>Take your ${rel} to the theater today!</p><div><b>Movie:</b> ${t}</div><div><b>Genre:</b> ${g}</div>`,[[`Take ${o} to the theater`,()=>{const c=adult?30:0;if(short(c))return;move(-c);S.happy=cl(S.happy+8);end('Movie night',`You took ${N} to see “${t}”.`,rn(6,13))}]])},
+doc(){const two=['Valdez','Swift','Okafor','Lindqvist','Moreau'].sort(()=>Math.random()-.5).slice(0,2).map(n=>['Dr. '+n,rn(30,95)]);
+card('👩‍⚕️','Doctor',`<p>Which local doctor will you take your ${rel} to see?</p><div><b>Consultation Fee:</b> $100</div>${two.map(([n,r])=>bar(n+'’s reputation',r)).join('')}`,two.map(([n,r])=>[n,()=>{if(short(100))return;move(-100);say(`You made a doctor’s appointment for your ${rel}.`);
+const ill=p.ill||(Math.random()<.35&&rnd(['flu','bad back','dry skin','migraines']));if(!ill)return end('Clean bill of health',`${n} found nothing wrong with ${N}.`,rn(3,7));p.ill=ill;const cost=rn(80,250),sick={flu:'the flu','bad back':'a bad back'}[ill]||ill;
+say(`${n} established that your ${rel} is suffering from ${sick}.`);card('🧫','Diagnosis',`<p>${n} has established that your ${rel} is suffering from ${sick}.</p><label>Pick ${P} treatment:</label><select aria-label="Treatment"><option>${ill[0].toUpperCase()+ill.slice(1)} treatment (${usd(cost)})</option></select>`,[[`Treat ${o}`,()=>{if(short(cost))return;move(-cost);const cured=Math.random()<r/120;if(cured){p.ill=0;st.Health=cl(st.Health+15)}p.v=cl(p.v+rn(4,9));const after=cured?`Your ${rel} is no longer suffering from ${sick}.`:`Your ${rel} continues to suffer from ${sick}.`;
+say(`${n} treated your ${rel}’s ${ill}.`);say(after);
+pop(`<div class="res"><h2>Thank you</h2><p>${n} treated your ${rel}’s ${ill}.</p></div>`);
+pop(`<div class="grn${cured?'':' sick'}"><div class="rib"><span>${avatar(p)}</span><b>${N}</b><i>${Rel}</i></div><h3>${cured?'🕊️ Cured':'🤒 Still sick'}</h3><p>${after}</p></div>`,[['OK',shut]])}]],'Healthcare',false)}]),'Healthcare',false)}});
+for(const k of ['deal','gift','give','movie','doc']){const f=acts[k];acts[k]=()=>{K=k;f()}}
+const who=`your ${rel}, ${N},`,RINGS=[['Cubic zirconia band',250,15],['Sterling silver solitaire',1400,45],['18k gold emerald ring',6500,75],['2-carat platinum diamond ring',24000,98]],
+SETS=[['Mall Food Court',-.15],['Pub',-.05],['Supermarket',-.15],['Circus',0],['Gym',-.1],['Airport',0],['Art Gallery',.08],['Fancy Resort',.15],['Open Mic Night',-.05]];
+const marry=()=>{p.married=1;p.eng=0;S.happy=cl(S.happy+20)};
+Object.assign(acts,{
+split(){const m=p.married;sure(`${m?'divorce':'break up with'} your ${rel}, ${N}`,()=>{const x=m?`You divorced ${who.replace(/,$/,'')}.`:`You broke up with your ${rel}, ${N}.`;if(m)S.cash*=.67;p.r='Ex';p.married=p.eng=0;S.happy=cl(S.happy-12);say(x);pop(`<div class="res"><h2>It’s over</h2><p>${x}</p></div>`,[['OK',shut]])})},
+bc(){if(p.expecting)return pop(`<div class="res"><h2>Oh yeah!</h2><p>You don’t need to worry about birth control with ${who} right now because a baby is already on the way.</p></div>`,[['OK',back]]);
+card('💊','Birth Control',`<p>Discuss birth control with ${who} today.</p><div><b>Currently:</b> ${p.bc?'Using it':'Not using it'}</div>`,[[p.bc?'Stop using it':'Start using it',()=>{p.bc=p.bc?0:1;const x=p.bc?`You and ${N} agreed to use birth control.`:`You and ${N} decided to stop using birth control.`;say(x);pop(`<div class="res"><h2>Agreed</h2><p>${x}</p></div>`,[['OK',shut]])}]])},
+love(){K='love';S.happy=cl(S.happy+14);const baby=!p.bc&&!p.expecting&&Math.random()<.35;if(baby)p.expecting=1;end('Afternoon delight',`You and ${N} made love.`,rn(6,13));
+if(baby){say(`You and ${N} are expecting a baby!`);pop(`<div class="res"><h2>Big news</h2><p>You and ${who} are expecting a baby!</p></div>`)}},
+anniv(){if(p.annivAt===S.age)return end('Already Celebrated',`You and ${N} already celebrated this year.`);const y=S.age-p.since;S.sel=0;
+card('💞','Celebrate Anniversary',`<p>Celebrate you and your ${rel}, ${N}’s, anniversary today!</p><p>You have been together for ${y} year${y==1?'':'s'}.</p>${bar('Relationship',p.v)}`+select('Pick a celebration method:',[`Give ${o} a gift`,'Special date night']),[['Do it',()=>{p.anv=1;S.sel?acts.date():acts.gift()}]])},
+counsel(){const go=cost=>{if(short(cost))return;move(-cost);Math.random()<(st.Willpower+st.Smarts)/200+.35?end('Breakthrough Session',`You and ${N} resolved some big issues.`,rn(16,28)):end('Tense Session',`You and ${N} spent the hour arguing over who was at fault.`,-rn(6,12))};
+card('🛋️','Counseling',`<p>Ask ${who} to attend a relationship counseling session with you today!</p><div><b>Cost:</b> $150</div>`,[[`Ask ${o} to go`,()=>go(150)],[`Try to make ${o} pay too`,()=>{if(Math.random()*100<p.v-35)go(75);else end('No chance',`You asked ${N} to split the cost, and ${Sub.toLowerCase()} refused to go.`,-rn(4,10))}]])},
+elope(){sure(`elope with your ${rel}, ${N}`,()=>{if(short(500))return;if(p.v>=60&&Math.random()<p.v/110){move(-500);marry();end('Just Married!',`You and ${N} eloped.`,25)}else end('Not Like This',`You asked ${N} to elope, and ${Sub.toLowerCase()} said no.`,-rn(8,15))})},
+propose(){S.rings??=[];S.sel=0;S.place=0;
+card('💍','Proposal',`<p>Propose to ${who} today!</p>`+select('Pick your ring:',['None',...S.rings.map(r=>RINGS[r][0])])+select('Pick your setting:',SETS.map(x=>x[0])).replace('S.sel=','S.place='),[[`Propose to ${o}`,()=>{const i=S.sel?S.rings[S.sel-1]:null,q=i==null?0:RINGS[i][2],[place,bonus]=SETS[S.place];
+if(p.v>=65&&Math.random()<p.v*.006+q*.0035-.15+bonus){p.eng=1;if(i!=null)S.rings.splice(S.sel-1,1);end(`${Sub} Said Yes!`,`You proposed to ${N} at the ${place.toLowerCase()} and ${Sub.toLowerCase()} said yes.`,20)}else end('Proposal Rejected',`You proposed to ${N} at the ${place.toLowerCase()} and ${Sub.toLowerCase()} said no.`,-rn(15,30))}],['Go ring shopping first',acts.rings]])},
+rings(){S.sel=0;card('💍','Ring Shopping',`<p>Pick out a ring.</p><div><b>Bank Balance:</b> ${usd(S.cash*1e6)}</div>`+select('Rings:',RINGS.map(([g,c])=>`${g} (${usd(c)})`)),[['Buy it',()=>{const[,c]=RINGS[S.sel];if(short(c))return;move(-c);S.rings.push(S.sel);acts.propose()}]])}});
+if(!par&&age<13||S.age<13){const kid={comp:[`You told ${N} ${Sub.toLowerCase()} is brilliant.`,`You told ${N} you love spending time with ${o}.`],
+time:[`You played a board game with ${N}.`,`You built a blanket fort with ${N}.`,`You went to the park with ${N}.`,`You watched cartoons with ${N}.`],
+chat:[`You and ${N} talked about favourite animals.`,`You and ${N} argued about which dinosaur is best.`]};
+for(const k in kid){const f=acts[k];acts[k]=()=>{if((p.yr?.[k]||0)>=2)return f();K=k;end({comp:'Big fan',time:'Good times',chat:'Let’s talk'}[k],rnd(kid[k]),rn(6,12))}}}
+const grown=!adult&&'Adults only.';
+const L={compliment:['comp','Compliment',`Pay ${o} a compliment`],conversation:['chat','Conversation',`Have a conversation with ${o}`],deal:['deal','Deal',`Sell something to ${o}`,grown],gift:['gift','Gift',`Give ${o} a gift`],insult:['insult','Insult',`Insult ${o}`],movie:['movie','Movie Theater',`Go to the movies with ${o}`],recruit:['recruit','Recruit',`Recruit ${o} for your cult`,!(S.cult&&adult)?'For adults only, and you need a cult first.':p.cult&&'Already a member.'],time:['time','Spend Time',`Spend time with ${o}`],spy:['spy','Spy',`Spy on ${o}`,!(adult&&S.agency&&S.agents)&&'Needs adults, a spy agency and an operative.']};
+const money=[['ask','Ask for Money',`Ask ${o} for money`,S.age<6&&'From age 6.'],['give','Give Money',`Give ${o} some money`]];
+const list=Object.values(L);
+if(par)list.push(...money,['doc','Doctor',`Take ${o} to the doctor`]);
+else if(fam){list.push(...money,['doc','Doctor',`Take ${o} to the doctor`]);for(const r of list){const why=r[0]=='insult'&&age<18?'Not to a child.':r[0]=='ask'&&age<6?'Too young to have money.':r[0]=='chat'&&age<3?'Too young to chat.':(r[0]=='give'||r[0]=='movie')&&age<4?'Too young for that.':0;if(why)r[3]=why}}
+else if(fr)list.push(['out','Ask Out',`Ask ${o} out`,grown,'comp'],['video','Collab Video',`Film a video with ${o}`],['concert','Concert','Go to a concert',0,'video'],['hook','Hook Up',`Try to hook up with ${o}`,grown,'comp'],['party','Party','Go partying',0,'gift'],['prank','Prank',`Play a prank on ${o}`,0,'insult'],['prem','Premiere','Attend a premiere together',0,'movie'],['rumor','Rumor',`Start a rumor about ${o}`,0,'chat'],['unfriend','Unfriend','End the friendship',0,'insult']);
+else{list.push(...money,['split',p.married?'Divorce':'Break Up',p.married?`Divorce ${o}`:`Break up with ${o}`],
+['bc','Birth Control','Discuss birth control',grown],['anniv','Celebrate Anniversary',`Celebrate your anniversary with ${o}`,!(S.age>p.since)&&'You haven’t been together a year yet.'],
+['counsel','Counseling','Attend relationship counseling'],['love','Make Love',`Make love to ${o}`,grown],['baby','Try for a Baby',`Try for a baby with ${o}`,grown]);
+if(!p.married){list.push(['elope','Elope','Get eloped',grown]);list.push(p.eng?['wed','Wedding','Hold your ceremony',grown]:['propose','Propose',`Propose to ${o}`,grown])}}
+list.sort((x,y)=>x[1].localeCompare(y[1]));
+menu(fam?label(p).toUpperCase():par?p.r.toUpperCase():fr?(p.v>=85?'BEST FRIEND':'FRIEND'):title(p).toUpperCase(),[
+[`<div>${icons[p.face%icons.length]} ${N} (Age ${age})</div><div class="rel m"><span>Relationship</span><span class="bar"><i class="${tone(p.v)}" data-v="${cl(p.v)}" style="width:${cl(p.v)}%"></i></span></div>${p.ill?'<small>Ill: '+p.ill+'</small>':''}`,'',()=>profile(p,age)],
+row('edit',`Edit<small>Edit ${o}</small>`,acts.edit),['#Activities'],
+...list.map(([k,l,sub,off,ic])=>row(ic||k,`${l}<small>${sub}</small>`,acts[k],off))]);
+cur=back;back.who=p;
+$('d').querySelectorAll('button:not(.back)').forEach((b,i)=>{if(!i)return b.classList.add('who');b.classList.add('act');if(i==1){b.classList.add('edit');b.insertAdjacentHTML('beforeend','<i class="badge">GOD MODE</i>')}else if(list[i-2][3])b.classList.add('off')})};
+parent=friend=partner=screen;
+const kp=person;person=p=>['Sibling','Child','Nephew'].includes(p.r)?screen(p):kp(p);
+</script>
+<style>
+:root{--blue:#00569d;--head:#747579}
+@media(prefers-color-scheme:dark){:root{--blue:#7cc0ff}}
+dialog.page h4{background:var(--head);color:#fff}
+dialog.page button.act:not(.back),dialog.page button:has(.pr){display:flex;align-items:center;gap:14px;padding:14px 46px 14px 14px;min-height:76px;text-align:left}
+.ico{font-size:34px;width:46px;flex:none;text-align:center}
+.act b,.pr b{color:var(--blue);font-size:18px}.act small,.pr small,.pr .sub{color:var(--blue);font-size:14px;font-weight:400}.pr b span{font-weight:400}
+dialog.page button.act:not(.back)::after,dialog.page button:has(.pr):not(.go)::after{top:50%;translate:0 -50%}
+.act.off .ico{filter:grayscale(1)}.act.off b,.act.off small{color:var(--soft)}dialog.page button.off::after{content:none}
+.pr{display:flex;align-items:center;gap:14px;flex:1;min-width:0}.pr>div{flex:1;min-width:0}
+.pr .sub{display:flex;align-items:center;gap:10px}.pr .sub i{flex:1;max-width:180px;height:12px}
+dialog.page button.go:has(.pr)::after{content:'›';font-size:36px;top:50%;translate:0 -50%;color:var(--blue)}
+dialog.page button.all:not(.back){background:#00ddd9;color:#fff;font-weight:800;text-align:center;padding:22px}dialog.page button.all::after{content:none}
+</style>
+<script>
+const kin=(p)=>{p.g??=p.r=='Mother'?'F':p.r=='Father'?'M':gOf(p.n)??(Math.random()<.5?'F':'M');
+if(p.r=='Mother'||p.r=='Father')p.off??=(p.r=='Mother'?26:29)+rn(0,7);if(p.r=='Sibling')p.off??=rn(-5,5);if(p.r=='Child'||p.r=='Nephew')p.born??=S.age;p.prev??=p.v};
+const ageOf=p=>p.born!=null?S.age-p.born:Math.max(0,S.age+(p.off??0));
+const label=p=>({Sibling:p.g=='F'?'Sister':'Brother',Child:p.g=='F'?'Daughter':'Son',Nephew:p.g=='F'?'Niece':'Nephew',Partner:p.r=='Partner'?title(p):''}[p.r]||p.r);
+const avatar=p=>{if(p.r=='Partner'||((p.r=='Mother'||p.r=='Father')&&ageOf(p)<=64))return FACES[p.g??'F'][(p.face||0)%5];const a=ageOf(p),f=p.g=='F';return a<3?'👶':a<18?(f?'👧':'👦'):a>64?(f?'👵':'👴'):f?'👩':'👨'};
+const line=(i,name,tag,sub)=>`<span class="pr"><span class="ico">${i}</span><div><b>${name}${tag?` <span>(${tag})</span>`:''}</b><span class="sub">${sub}</span></div></span>`;
+const meter=p=>`Relationship <i style="background:linear-gradient(90deg,${p.v<25?'#dc2626':p.v<50?'#f59e0b':'#279a39'} ${Math.min(p.prev,p.v)}%,${p.v<25?'#991b1b':p.v<50?'#c2740a':'#1f702d'} 0 ${p.v}%,#d9dee6 0)"></i>`;
+const personRow=p=>{kin(p);return[line(avatar(p),p.n,label(p),meter(p)),'',()=>person(p)]};
+people=function(){const items=[],of=(...r)=>S.ppl.filter(p=>r.includes(p.r)),sec=(h,rows)=>rows.length&&items.push(['#'+h],...rows);
+const can=S.age>=18&&S.fame>=80;sec('Special',[[line('🕯️','Commune','',S.cult?'Your followers':can?'Start a cult':'Adults with 80% fame'),'',()=>{
+if(S.cult){const f=S.ppl.filter(p=>p.cult);return pop(`<h2>🕯️ Your commune</h2><p>${f.length?f.map(p=>p.n).join(', '):'Nobody you know has joined yet. Recruit them from their page.'}</p>`)}
+if(!can)return pop('<h2>🔒 Locked</h2><p>You need to be an adult with 80% fame to start a cult.</p>');
+S.cult=1;say('🕯️ Your most devoted fans now wear matching hats.');pop('<div class="res"><h2>🕯️ You have a cult</h2><p>Your most devoted fans now wear matching hats.</p></div>',[['OK',shut]])}]]);
+sec('Love',of('Partner').map(personRow));
+for(const[h,...r]of[['Parents','Mother','Father'],['Siblings','Sibling'],['Children','Child'],['Friends','Friend'],['Nieces & Nephews','Nephew']])sec(h,of(...r).map(personRow));
+const late=(n,tag,y)=>[line('☠️',n,tag,`Died ${S.age-y} year${S.age-y==1?'':'s'} ago`),'',()=>pop(`<h2>${n}</h2><p>Remembered fondly.</p>`)];
+sec('Late Pets',(S.pets||[]).filter(x=>x.died!=null).map(x=>late(x.n,x.kind,x.died)));
+items.push(['🕰️ Spend Time With All…','',()=>once('all',()=>{S.ppl.forEach(p=>{if(!['Ex','Late'].includes(p.r)){(p.yr??={}).all=1;p.v=cl(p.v+3)}});say('You made time for everyone.');pop('<div class="res"><h2>Quality time</h2><p>You made time for everyone.</p></div>',[['OK',shut]])})]);
+items.push([line('🤝','Make a friend','','Meet someone new'),'',()=>once('friend',()=>{const p={n:nm()+' Cole',r:'Friend',v:55};S.ppl.push(p);pop(`<h2>You made a friend: ${p.n}</h2>`,[['OK',people]])})]);
+sec('Deceased',of('Late').map(p=>[line('🕯️',p.n,p.was,`Died ${S.age-p.died} year(s) ago`),'',()=>mourn(p)]));
+sec('Exes',of('Ex').map(personRow));
+menu('Relationships',items);
+$('d').querySelectorAll('button:not(.back)').forEach(b=>{if(!b.querySelector('.pr'))b.classList.add('all');else if(!b.textContent.includes('Died '))b.classList.add('go')})};
+const ra=ageUp;ageUp=()=>{S.ppl.forEach(p=>p.prev=p.v);ra();S.pets??=[];
+S.ppl.forEach(p=>{});
+S.pets.forEach(x=>{if(x.died==null&&S.age-x.since>9&&Math.random()<.25){x.died=S.age;say(`🕯️ ${x.n} the ${x.kind.toLowerCase()} died.`)}});
+if(S.age>19&&S.ppl.some(p=>p.r=='Sibling')&&S.ppl.filter(p=>p.r=='Nephew').length<2&&Math.random()<.08){const p={n:nm()+' '+S.n.split(' ')[1],r:'Nephew',v:60,born:S.age};kin(p);S.ppl.push(p);say(`👶 Your sibling had a baby: ${p.n}.`)}draw()};
+</script>
+<script>
+const tone=v=>cl(v)<25?'bad':cl(v)<50?'warn':'';
+const births=ageUp;ageUp=()=>{births();S.ppl.filter(p=>p.expecting).forEach(p=>{p.expecting=0;const c={n:nm()+' '+S.n.split(' ')[1],r:'Child',v:100,born:S.age,with:p.n};kin(c);S.ppl.push(c);say(`👶 You and ${p.n} welcomed ${c.n}.`);pop(`<h2>👶 Meet ${c.n}</h2>`)});draw()};
+const drift=ageUp;ageUp=()=>{const roll=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+S.ppl.forEach(p=>{if(p.r=='Ex'||p.r=='Late')return;const fam=['Mother','Father','Sibling','Child','Nephew'].includes(p.r);
+if(p.yr&&Object.keys(p.yr).length)p.v=cl(p.v+roll(1,3));else if(!fam)p.v=cl(p.v-roll(3,7));else if(p.v>60)p.v=Math.max(60,p.v-roll(1,2));p.yr={}});drift()};
+</script>
+<style>
+dialog[open]#m:has(.prof){overflow:visible;background:#f8f6f2;color:#3d0a12;border:4px solid #e53200;border-radius:18px;padding:18px 0 16px;width:min(88vw,420px)}
+.prof .rib{display:flex;align-items:center;gap:10px;padding:6px 14px;background:linear-gradient(90deg,#f8f6f2 15%,#e53200 90%)}
+.rib span{font-size:36px}.rib b{flex:1}.rib i{color:#fff;font-weight:800;font-size:18px}
+.prof .ttl{text-align:center;font-size:22px;font-weight:800;margin:14px 0 10px}
+.prof .rows{margin:0 16px 14px}.rows div{padding:5px 10px}.rows div:nth-child(odd){background:#eeebe7}
+.prof .m{margin:6px 16px;grid-template-columns:96px 1fr;font-weight:800;text-align:right}.prof .bar{background:#e0e3e6;border-radius:0;height:18px}.prof .crazy i{background:#ff7000}
+#m:has(.prof)>button:first-of-type{position:absolute;top:-14px;left:-12px;width:42px;height:42px;margin:0;padding:0;border-radius:50%;background:#fff;color:#e01e1e;font-size:22px;text-align:center;box-shadow:0 2px 4px #0006}
+</style><script>
+function profile(p,age){const st=stats(p),pick=a=>a[Math.floor(Math.random()*a.length)],partner=p.r=='Partner';
+const edu=age<5?'None yet':age<12?'Primary School':age<18?'Secondary School':p.edu??=pick(['High School','High School','University']);
+p.job??=pick(['Teacher','Chef','Nurse','Electrician','Barista','Accountant','Photographer']);
+const role=['Sibling','Child','Nephew','Partner'].includes(p.r)?label(p):p.r,job=age<5?'None':age<18?'Student':age>66?'Retired':p.job,cash=age<18?0:Math.round(p.money??=st.Money*1000);
+const kids=S.ppl.filter(c=>c.r=='Child'&&c.with==p.n).map(c=>`${c.n} (Age ${S.age-c.born})`).join(', ');
+const rows=[['Relationship',role],['Age',age],...(partner?[['Years Together',S.age-(p.since??S.age)],['Children',kids||'None']]:[]),['Education',edu],['Net Worth',money(cash/1e6)],['Occupation',job]];
+pop(`<div class="prof"><div class="rib"><span>${avatar(p)}</span><b>${p.n}</b><i>${role}</i></div><div class="ttl">❤️ Profile</div><div class="rows">${rows.map(([k,v])=>`<div><b>${k}:</b> ${v}</div>`).join('')}</div>${bar('Relationship',p.v)}${bar('Looks',st.Looks)}${bar('Smarts',st.Smarts)}<div class="crazy">${bar('Craziness',st.Craziness)}</div></div>`,[['✕']])}
+</script>
+<style>
+dialog[open]#m:not(:has(.prof,.cfm)){background:#f8f6f2;color:#0d3a7a;border:5px solid #007ace;border-radius:20px;padding:14px;width:min(88vw,420px)}
+dialog[open]#m:not(:has(.prof,.cfm)) h2{background:none;color:#1a6fd4;text-align:center;margin:8px 0}
+#m .res .m{grid-template-columns:130px 1fr;font-weight:800;text-align:right;margin:14px 0}#m .res .bar,#m .prof .bar{background:#e0e3e6;border-radius:0;height:18px}
+#m:has(.res)>button{display:none}
+dialog[open]#m:has(.cfm){background:#f2f2f2;color:#333;border:0;border-radius:26px;padding:0;width:min(76vw,360px)}
+#m .cfm{padding:10px 24px 18px}#m .cfm h2{background:none;color:#0057a8;margin:10px 0}
+#m:has(.cfm)>button{background:none;color:#1672ff;border:0;border-top:1px solid #aaa;border-radius:0;margin:0;padding:15px;text-align:center}
+#m:has(.prof)>button:not(:first-of-type){display:block;width:calc(100% - 32px);margin:10px 16px 0;padding:15px;background:#007ace;color:#fff;border:0;border-radius:8px;box-shadow:0 3px 0 #bbb;font-size:16px;text-align:center}
+.prof p{margin:10px 0}.prof label{display:flex;justify-content:space-between;color:#005a9c;font-weight:800;margin-top:12px}.prof select{width:100%;padding:9px;border:1px solid #007ace;background:#f3fbff;color:#14213d;font:inherit}.prof .rows .m{margin:6px 0;grid-template-columns:110px 1fr}
+</style><script>
+document.getElementById('m').addEventListener('click',e=>{const m=e.currentTarget;if(e.target.tagName!='BUTTON'&&m.querySelector('.res'))m.querySelector('button').click()});
+</script>
+
+<style>
+dialog.page{margin:var(--hh,0px) auto 0;height:calc(100% - var(--hh,0px));max-height:calc(100% - var(--hh,0px));overflow-x:hidden}
+dialog.page::backdrop{background:transparent}
+dialog.page .back{top:calc(var(--hh,0px) + 8px)}
+dialog[open].page.push{animation:drop .3s .1s cubic-bezier(.25,.8,.35,1) backwards}
+body.sub nav,body.sub #stats{transform:translateY(160%);transition:transform .18s ease-in}
+.ghost{transform:translateX(0);transition:none}.ghost .back{top:8px!important}
+dialog.page button.hit:not(.back){background:var(--line)}
+dialog[open]#m{animation:burst .3s ease-out}
+dialog[open]#m.out{animation:none}
+@keyframes burst{0%{transform:scale(.12);opacity:.4}65%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+#m::backdrop{background:rgba(0,0,0,.75)}
+@media(prefers-reduced-motion:reduce){#m,dialog.page,nav,#stats{animation:none!important;transition:none!important}}
+</style>
+<style>
+dialog[open]#m:has(.grn){overflow:hidden;background:#f2f8f2;color:#0d3b1e;border:4px solid #1f7a3f;border-radius:18px;padding:18px 0 14px}
+.grn .rib{display:flex;align-items:center;gap:10px;padding:6px 14px;background:linear-gradient(90deg,#f2f8f2 15%,#1f5c33 90%)}
+.grn .rib b{flex:1}.grn .rib i{color:#fff;font-weight:800;font-size:18px}
+.grn h3{text-align:center;font-size:21px;margin:16px 0 8px}.grn p{margin:0 16px 14px}
+.grn.sick h3{color:#b45309}
+#m:has(.grn)>button{display:block;width:calc(100% - 32px);margin:0 16px;padding:14px;background:#1f7a3f;color:#fff;border:0;border-radius:8px;text-align:center;font-size:16px}
+</style>
+<style>
+dialog.page h2 .back{position:absolute;top:50%;left:0;translate:0 -50%;margin:0 10px;padding:0;width:40px;height:40px;font-size:18px}
+dialog.page h2 .back svg{width:16px;height:16px;margin:0;flex:none}dialog.page button.empty::after{content:none}dialog.page button.empty{pointer-events:none;color:var(--soft)}
+</style><script>
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),any=a=>a[rand(0,a.length-1)],pay=d=>S.cash-=d/1e6,poor=d=>Math.round(S.cash*1e6)<d&&(pop('<h2>You can’t afford that</h2>'),1),tell=(t,m,b)=>{say(m);pop(`<h2>${t}</h2><p>${m}</p>`,b)};
+const PRICE={'🚲 Bike':350,'🚗 Car':40000,'🏠 House':12e5,'🏰 Mansion':18e6,'🛥️ Yacht':6e7};
+function prep(){S.grades??=60;S.karma??=50;S.sick??=[];S.loan??=0;S.mult??={};S.max??=rand(95,105);if(!S.v2){S.v2=1;S.ppl.forEach(p=>p.named=1)}}
+const student=()=>S.uni||(S.age>=5&&S.age<18&&!S.dropped);
+const status=()=>S.jail?'In prison':S.job?(S.job.r=='Bit'?'Bit-part':S.job.r)+' Actor':S.work?S.work.t:S.uni?'University Student':S.age<5?'Child':S.age<11?'Primary School Student':S.age<18?'Secondary School Student':Object.keys(S.con).length?'Lead Actor':'Unemployed';
+const assetValue=()=>S.own.reduce((t,n)=>t+(PRICE[n]||0)*(S.mult[n]||1),0);
+const worth=()=>S.cash*1e6+assetValue()-S.loan;
+function peers(n){return Array.from({length:n},()=>{const g=any(['F','M']);return{n:nm(g)+' '+any(['Lee','Khan','Diaz','Novak','Brooks']),g,v:rand(30,60)}})}
+function peer(p){const up=(k,d,m)=>once(k+p.n,()=>{p.v=cl(p.v+d);tell(p.n,m)}),known=()=>S.ppl.includes(p);
+menu(p.n,[[p.n,bar('Relationship',p.v),()=>peer(p)],
+['🤝 Befriend','',()=>{if(known())return pop('<h2>You already know each other well</h2>');Object.assign(p,{r:'Friend',off:0});S.ppl.push(p);tell('New friend',`You became friends with ${p.n}.`)}],
+[S.age<18?'~❤️ Ask Out':'❤️ Ask Out',S.age<18?'Adults only':'',()=>once('ask'+p.n,()=>{if(S.ppl.some(x=>x.r=='Partner'))return pop('<h2>You’re already with someone</h2>');if(Math.random()*100>p.v)return tell('Not this time',`${p.n} turned you down.`);Object.assign(p,{r:'Partner',age:S.age,since:S.age});if(!known())S.ppl.push(p);tell('It’s a yes',`You started seeing ${p.n}.`)})],
+['😘 Compliment','',()=>up('c',8,`You complimented ${p.n}.`)],['🤬 Insult','',()=>up('i',-15,`You insulted ${p.n}.`)]])}
+const crowd=(title,list)=>menu(title,list.map(p=>['🙂 '+p.n,bar('Relationship',p.v),()=>peer(p)]));
+function school(){S.mates??=peers(rand(3,4));menu('Education',[[S.uni?`🎓 ${S.uni.major}`:'🏫 School',(S.uni?S.uni.left+' years left':'')+bar('Grades',S.grades),school],
+['📚 Study Harder','',()=>once('study',()=>{S.smarts=cl(S.smarts+rand(3,7));S.grades=cl(S.grades+rand(6,10));tell('Study',`You studied hard. Grades: ${S.grades}%.`)})],
+['🏃 Skip School','',()=>once('skip',()=>{S.happy=cl(S.happy+8);S.grades=cl(S.grades-12);const c=Math.random()<.35;if(c)S.ppl.filter(p=>p.r=='Mother'||p.r=='Father').forEach(p=>p.v=cl(p.v-10));tell('Skipped',c?'You skipped school and got caught. Your parents are angry.':'You skipped school and got away with it.')})],
+['🧑‍🤝‍🧑 Classmates','',()=>crowd('Classmates',S.mates)]])}
+function uni(){menu('Choose a major',['Acting & Drama','Finance','Computer Science','Law','Biology'].map(m=>['🎓 '+m,'4 years, $40,000',()=>tuition(m)]))}
+function tuition(major){const go=(how,fn)=>()=>{if(S.uni)return;fn?.();S.uni={major,left:4};S.mates=peers(4);S.work=null;tell('Enrolled',`You enrolled in ${major} (${how}).`,[['OK',shut]])};
+const sponsor=S.ppl.find(p=>(p.r=='Mother'||p.r=='Father')&&stats(p).Generosity>=55&&(p.money??=p.st.Money*1000)>=30000);
+menu('Pay tuition',[[S.smarts>=80&&S.grades>=85?'🏅 Scholarship':'~🏅 Scholarship','Needs Smarts 80 and Grades 85',go('scholarship')],
+[sponsor?'👪 Parents Pay':'~👪 Parents Pay','Needs a generous parent with $30,000',go('parents paid',()=>sponsor.money-=30000)],
+[S.cash*1e6>=40000?'💵 Cash':'~💵 Cash','$40,000',go('cash',()=>pay(40000))],['🏦 Student Loan','Repaid at 5% of salary',go('student loan',()=>S.loan+=40000)]])}
+const POSTS=[['Barista',22000],['Retail Associate',26000],['Warehouse Worker',31000],['Junior Sales Rep',38000],['Accountant',68000,60],['Software Developer',85000,70],['Corporate Lawyer',115000,75]];
+const ASK=[['What is your biggest weakness?','I can over-check my work, so I set time limits.','I don’t have any.','Mornings. All of them.'],['Why do you want this job?','I can do it well and want to grow.','My sofa is being repossessed.','I hear the snacks are free.'],['A colleague disagrees with you. What do you do?','Listen, then talk it through.','Stop speaking to them.','Email the whole company.']];
+function board(){if(S.listAge!=S.age){S.listAge=S.age;S.list=[...POSTS.keys(),rand(0,3),rand(0,6)].map(i=>[i,any(['Northside','Bluebird','Harbour','Oakline','Pinnacle'])])}
+menu('Job Listings',S.list.map(([i,co])=>{const[t,sal,sm]=POSTS[i];return[`💼 ${t}`,`${co}, ${money(sal/1e6)}/yr. ${sm?`Degree, Smarts ${sm}+`:'No degree required'}`,()=>once('apply'+t+co,()=>{const[q,good,...bad]=any(ASK);
+pop(`<h2>Interview</h2><p>${q}</p>`,[good,...bad].sort(()=>Math.random()-.5).map(a=>[a,()=>{if(a!=good||(sm&&(!S.degree||S.smarts<sm)))return tell('No offer',`${co} didn’t hire you as ${t}.${sm&&(!S.degree||S.smarts<sm)?' You don’t meet the requirements.':''}`);S.work={t,sal,perf:50,crew:peers(3)};S.peak=!S.peak||sal>S.peak[1]?[t,sal]:S.peak;tell('Hired!',`You’re now a ${t} at ${co}.`,[['OK',shut]])}]))})]}))}
+function myJob(){const w=S.work;menu('My Job',[[`💼 ${w.t}`,`${money(w.sal/1e6)}/yr`+bar('Performance',w.perf),myJob],
+['💪 Work Harder','',()=>once('work',()=>{w.perf=cl(w.perf+rand(10,18));S.happy=cl(S.happy-3);tell('Hard work',`Your performance is now ${w.perf}%.`)})],
+['💰 Ask for a Raise','',()=>once('raise',()=>{if(Math.random()*130<w.perf){w.sal=Math.round(w.sal*1.08);tell('Raise',`You now earn ${money(w.sal/1e6)} a year.`)}else tell('No raise','Your boss said not this year.')})],
+['🧑‍🤝‍🧑 Co-workers','',()=>crowd('Co-workers',w.crew)],['🚪 Resign','',()=>pop('<h2>Resign?</h2>',[['Stay'],['Resign',()=>{S.work=null;say(`You resigned as ${w.t}.`);shut()}]])]])}
+jobs=()=>{if(S.jail)return pop(`<h2>You’re in prison</h2><p>${S.jail} year(s) left.</p>`);menu('Job',[['#Special'],['🎬 Actor',S.job?'Filming '+S.job.t:'Auditions and roles',auditions],['🎭 Training','Lessons and drama school',train],['#Career'],
+...(student()?[['🎓 Education',S.uni?S.uni.major:'School',school]]:[]),...(S.age>=18&&!S.uni&&!S.degree?[['🏛️ University','Pick a major',uni]]:[]),
+...(S.work?[['💼 '+S.work.t,'Your job',myJob]]:S.age>=18?[['📋 Full-Time Jobs','Job listings',board]]:[])])};
+function mind(){const d=(k,l,s,cost,ch)=>[l,s,()=>once(k,()=>{const c=S.age<18?0:cost;if(poor(c))return;pay(c);for(const x in ch)S[x]=cl(S[x]+ch[x]);tell(l,`You did this: ${l.slice(l.indexOf(' ')+1).toLowerCase()}.`)})];
+menu('Mind & body',[d('gym','🏋️ Go to the Gym','$40',40,{health:5,looks:3,happy:3}),d('med','🧘 Meditate','Free',0,{happy:5,smarts:2}),d('read','📚 Read a Book','Free',0,{smarts:4})])}
+function doctor(){const c=S.age<18?0:150;if(poor(c))return;once('gp',()=>{pay(c);const ill=S.sick.map(x=>x[0]).join(', ');S.sick=[];S.health=cl(S.health+rand(10,20));tell('Doctor',ill?`The doctor diagnosed and cured your ${ill.toLowerCase()}.`:'The doctor gave you a check-up. You feel better.')})}
+function crime(){if(S.age<18||S.jail)return pop(`<h2>🔒 Locked</h2><p>${S.jail?'You’re already in prison.':'Adults only.'}</p>`);
+menu('Crime',[['👛 Pickpocket',.1,50,500],['🛍️ Shoplift',.05,50,1500],['🏚️ Burglary',-.15,1000,8000]].map(([l,m,a,b])=>{const ch=Math.max(.05,Math.min(.9,.25+(S.smarts+S.looks)/400+m));return[l,`${Math.round(ch*100)}% success`,()=>once(l,()=>{const name=l.slice(l.indexOf(' ')+1);S.karma=cl(S.karma-8);
+if(Math.random()<ch){const x=rand(a,b);S.cash+=x/1e6;S.happy=cl(S.happy+6);return tell('Got away',`${name}: you got away with ${money(x/1e6)}.`)}
+const fine=rand(500,5000),years=rand(1,3),jail=['Go to prison ('+years+' yr)',()=>{S.jail=years;S.work=S.job=null;S.con={};S.happy=cl(S.happy-25);say(`You were sent to prison for ${years} year(s).`);shut()}];
+tell('🚓 Arrested',`${name} failed and you were arrested.`,[...(S.cash*1e6>=fine?[['Pay '+money(fine/1e6)+' fine',()=>{pay(fine);say('You paid the fine.')}]]:[]),jail])})]}))}
+love=()=>{if(S.age<18)return pop('<h2>That’s for when you’re an adult</h2>');menu('Love',[['💘 Find a Date','Dating app',date],['🧒 Adopt',S.age<21?'From age 21':'$5,000',()=>{if(S.age<21)return pop('<h2>You need to be 21</h2>');if(poor(5000))return;pay(5000);const c={n:nm()+' '+S.n.split(' ')[1],r:'Child',v:80,born:S.age-rand(0,6)};kin(c);S.ppl.push(c);say('You adopted a child.')}]])};
+function date(){const g=any(['F','M']),age=Math.max(18,S.age+rand(-5,5)),p={n:nm(g)+' '+any(['Lane','Moss','Vega','Quinn']),g,age,job:any(['Nurse','Chef','Architect','Teacher','Pilot','Florist']),money:rand(1,400)*1000},st=stats(p);
+pop(`<h2>${p.n}, ${age}</h2><p>${p.job}<br>Net worth ${money(p.money/1e6)}</p>${bar('Looks',st.Looks)}${bar('Smarts',st.Smarts)}${bar('Craziness',st.Craziness)}`,[['⬅️ Swipe Left (Pass)',date],['❤️ Ask on a Date ($50)',()=>{if(S.ppl.some(x=>x.r=='Partner'))return pop('<h2>You’re already with someone</h2>');if(poor(50))return;pay(50);if(Math.random()>.35+S.looks/200)return tell('No match',`${p.n} said no.`,[['Keep looking',date],['Stop']]);Object.assign(p,{r:'Partner',v:65,since:S.age});S.ppl.push(p);say(`You started seeing ${p.n}.`);shut();queueMicrotask(()=>person(p))}],['Close']])}
+function nameChild(c){c.named=1;pop(`<h2>Name Your Child</h2><input id="kid" maxlength="20" aria-label="First name" value="${c.n.split(' ')[0]}">`,[['Save',()=>{const v=$('kid').value.replace(/[<>&"'`]/g,'').trim();if(v)c.n=v+' '+S.n.split(' ')[1];say(`Your child is called ${c.n}.`)}]])}
+function mourn(p){pop(`<h2>${p.n}</h2><p>Remembered fondly.</p>`,[['🕯️ Mourn',()=>{if(p.mourned)return;p.mourned=1;S.happy=cl(S.happy+8);say(`You mourned ${p.n} and found some peace.`)}],['Close']])}
+const oldAssets=assets;assets=()=>{oldAssets();const kids=S.ppl.filter(p=>p.r=='Child'&&ageOf(p)<18).length,sal=S.work?S.work.sal:0,out=(S.age>=18&&!S.jail?12000:0)+kids*2500+(S.loan?Math.min(S.loan,sal*.05):0);
+$('d').querySelector('h2').insertAdjacentHTML('afterend',`<div class="fin"><b>Finances</b>${[['Bank Balance',S.cash*1e6],['Total Asset Value',assetValue()],['Annual Income',sal*.8+(S.lastEarn||0)],['Annual Expenses',out],['Net Worth',worth()]].map(([k,v])=>`<span>${k}</span><span>${money(v/1e6)}</span>`).join('')}</div>`)};
+function summary(){const kids=S.ppl.filter(p=>p.r=='Child'||p.was=='Child').length,rating=Math.max(1,cl(S.happy*.25+S.smarts*.15+S.fame*.2+S.karma*.15+Math.min(20,Math.log10(Math.max(1,worth()))*3)+kids*3)),peak=S.wins?`${S.wins} Oscar(s)`:S.films.length?`Actor, ${S.films.length} credits`:S.peak?S.peak[0]:'None';
+pop(`<h2>Life Summary</h2><div class="rating">${rating}<small>Life Rating / 100</small></div><p>${S.n}<br>Age: ${S.age}<br>Net Worth: ${money(worth()/1e6)}<br>Career Peak: ${peak}<br>Total Children: ${kids}</p>`,[['Start a New Life',()=>{shut();start()}]])}
+const oldDraw=draw;draw=()=>{setup();prep();oldDraw();$('sub').textContent=status();if(S.health<=0)S.dead=1;if(S.dead){if(!$('m').open&&!Q.length)summary();return}S.ppl.filter(p=>p.r=='Child'&&!p.named).forEach(nameChild)};
+const EVENTS=[['A stranger dropped a wallet full of cash on the sidewalk.',['Return it',{happy:6,karma:10},'You returned the wallet.'],['Pocket the cash',{cash:450,karma:-10},'You pocketed $450.']],
+['A friend wants help moving house all weekend.',['Help out',{karma:6,health:-2},'You carried boxes all weekend.'],['Say you’re busy',{happy:4,karma:-4},'You had a quiet weekend.']],
+['A lost puppy follows you home.',['Find its owner',{karma:8,happy:4},'You reunited the puppy with its owner.'],['Ignore it',{karma:-5},'You shut the door on the puppy.']],
+['There’s a surprise test of nerve: a very tall diving board.',['Jump',{happy:8,health:-3},'You jumped. It stung.'],['Climb down',{smarts:2},'You climbed down with dignity.'],['Cheer others on',{karma:4},'You cheered everyone else.']],
+['A neighbour asks you to mind their plants.',['Take care of them',{karma:6},'The plants thrived.'],['Forget about it',{karma:-6},'The fern did not make it.']]];
+function year(){if(S.jail&&--S.jail==0)say('You were released from prison.');const salary=S.work&&!S.jail?S.work.sal:0;S.lastEarn=S.earn||0;S.earn=0;
+core();
+if(salary&&S.work){S.cash+=salary*.8/1e6;S.work.perf=cl(S.work.perf-5);if(S.work.perf>=75&&Math.random()<.25){S.work.sal=Math.round(salary*1.15);S.work.t='Senior '+S.work.t.replace('Senior ','');S.peak=[S.work.t,S.work.sal];say(`You were promoted to ${S.work.t}.`)}
+const l=Math.min(S.loan,salary*.05);S.loan-=l;pay(l)}
+const kids=S.ppl.filter(p=>p.r=='Child'&&ageOf(p)<18).length,cost=(S.age>=18&&!S.jail?12000:0)+kids*2500;S.cash=Math.max(Math.min(S.cash,0),S.cash-cost/1e6);
+if(S.age==5){say('You started primary school.');S.mates=peers(4)}if(S.age==11)S.mates=peers(4);if(S.age==18&&!S.dropped){say('You graduated from secondary school.');S.mates=null}
+if(S.uni&&--S.uni.left<=0){S.degree=S.uni.major;say(`You graduated in ${S.degree}.`);S.uni=null}
+if(Math.random()<.18){const[n,d]=any([['Flu',5],['Sprained Ankle',7],['High Blood Pressure',12]]);if(!S.sick.some(x=>x[0]==n)){S.sick.push([n,d]);say(`🤒 You have ${n.toLowerCase()}. See a doctor.`)}}
+S.sick.forEach(x=>S.health=cl(S.health-x[1]));
+S.own.forEach((n,i)=>{if(S.own.indexOf(n)!=i)return;S.mult[n]=(S.mult[n]||1)*(1+(/House|Mansion/.test(n)?rand(2,5):-rand(8,12))/100)});
+S.ppl.forEach(p=>{if(p.r=='Late'||p.r=='Ex')return;const a=p.r=='Partner'?p.age:p.born!=null||p.off!=null?ageOf(p):0;if(a>72&&Math.random()<(a-70)*.025){p.was=p.r;p.r='Late';p.died=S.age;tell('🕯️ In mourning',`Your ${p.was.toLowerCase()}, ${p.n}, died aged ${a}.`)}});
+if(S.health<=0||S.age>=S.max){S.dead=1;Q.length=0}draw()}
+const core=ageUp;ageUp=()=>{prep();if(S.dead)return draw();if(S.age>=8&&Math.random()<.45){const[q,...c]=any(EVENTS);pop(`<h2>Life Scenario</h2><p>${q}</p>`,c.map(([l,ch,m])=>[l,()=>{for(const k in ch){if(k=='cash')S.cash+=ch[k]/1e6;else S[k]=cl(S[k]+ch[k])}say(m);year()}]))}else year()};
+draw();
+</script>
+<style>.fin{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:12px 16px;background:var(--card);border-bottom:3px solid var(--go)}.fin b{grid-column:1/-1;font-size:17px}.rating{margin:auto;width:110px;height:110px;border-radius:50%;border:6px solid var(--go);font-size:36px;font-weight:800;text-align:center;display:flex;flex-direction:column;justify-content:center}.rating small{font-size:11px}#m input{box-sizing:border-box;padding:12px;font:inherit}</style>
+<script>
+const early=()=>{const d=(k,l,s,ch,m)=>[l,s,()=>once(k,()=>{for(const x in ch)S[x]=cl(S[x]+ch[x]);say(m);pop(`<h2>${l}</h2><p>${m}</p>`)})];
+menu('Playtime',[d('play','🧸 Play','Have fun',{happy:8,health:2},'You played until you fell over giggling.'),d('nap','😴 Nap','Rest up',{health:6},'You had a magnificent nap.'),d('mimic','🗣️ Copy voices','Early performing',{talent:3,happy:3},'You copied a grown-up’s voice and got a big laugh.'),...(S.age>=2?[d('story','📖 Story time','Listen and learn',{smarts:5},'You asked for the same story three times.'),d('dress','🎩 Dress up','Be someone else',{talent:3,happy:4},'You were a pirate, then a very serious dentist.')]:[])])};
+const grownActs=acts;acts=()=>S.age<5?early():grownActs();
+const grownJobs=jobs;jobs=()=>S.age<5?pop('<h2>Too young</h2><p>School starts at 5. Try Activities for now.</p>'):grownJobs();
+const grownAud=auditions;auditions=()=>S.age<6?pop('<h2>Too young</h2><p>Auditions start at 6.</p>'):grownAud();
+</script>
+<style>
+dialog[open]#m{animation:fall .38s cubic-bezier(.2,.9,.3,1.08)}
+dialog[open]#m.out{animation:leave .22s ease-in forwards}
+@keyframes fall{from{transform:translateY(-100vh)}}@keyframes leave{to{transform:translateY(100vh)}}
+@media(prefers-reduced-motion:reduce){dialog[open]#m,dialog[open]#m.out{animation:none}}
+</style>
+<script>
+slide=(g,back,d)=>{if(calm())return g.remove();g.style.zIndex=5;[...d.children].filter(c=>c!==g).forEach(c=>c.animate([{transform:`translateX(${back?'-100%':'100%'})`},{transform:'translateX(0)'}],EASE));g.animate([{transform:'translateX(0)'},{transform:`translateX(${back?'100%':'-100%'})`}],{...EASE,fill:'forwards'}).onfinish=()=>g.remove()};
+const card=(tag,title,body,btns)=>pop(`<small>${tag}</small><h2>${title}</h2>${body}`,btns);
+function teacher(t){const act=(k,d,m)=>once(k+t.n,()=>{t.v=cl(t.v+d);tell(t.n,m)});menu(t.n,[[`${t.n} (${t.job})`,bar('Relationship',t.v),()=>teacher(t)],['😘 Compliment','',()=>act('tc',8,`You complimented ${t.n}.`)],['✋ Ask for Help','',()=>once('help'+t.n,()=>{t.v=cl(t.v+4);S.grades=cl(S.grades+4);tell(t.n,`${t.n} helped you with your work.`)})],['🤬 Insult','',()=>act('ti',-18,`You were rude to ${t.n}.`)]])}
+function faculty(){S.staff??=['Class Teacher','Music Teacher','PE Teacher','Principal'].map(job=>({job,n:any(['Ms. ','Mr. '])+any(['Ashby','Okoro','Bellamy','Sato','Marsh','Quill']),v:rand(45,85)}));menu('Faculty',S.staff.map(t=>[`🧑‍🏫 ${t.n} (${t.job})`,bar('Relationship',t.v),()=>teacher(t)]))}
+const baseSchool=school;school=()=>{if(S.uni)return baseSchool();S.mates??=peers(4);const popular=Math.round(S.mates.reduce((a,p)=>a+p.v,0)/S.mates.length);
+menu('School',[[S.private?'🏫 Private School':'🏫 Public School',bar('Grades',S.grades),school],['#Activities'],
+['📒 Change Schools',S.private?'Already at private school':'Ask to go private',()=>once('change',()=>{if(S.private)return pop('<h2>You’re already at private school</h2>');if(Math.random()<.3){S.private=1;S.smarts=cl(S.smarts+5);tell('New school','Your parents moved you to a private school.')}else tell('No luck','Your parents said it costs too much.')})],
+['✏️ Class',bar('Popularity',popular),()=>crowd('Classmates',S.mates)],
+['👋 Drop Out',S.age<16?'From age 16':'Leave school',()=>S.age<16?pop('<h2>You’re too young to leave school</h2>'):pop('<h2>Drop out?</h2>',[['Stay'],['Drop out',()=>{S.dropped=1;say('You dropped out of school.');shut()}]])],
+['🧑‍🏫 Faculty','Your teachers',faculty],
+['🩹 Nurse','Visit the school nurse',()=>once('nurse',()=>{const ill=S.sick.length;S.sick=[];S.health=cl(S.health+5);tell('Nurse',ill?'The nurse patched you up.':'The nurse gave you a plaster and a sticker.')})],
+['📚 Study Harder','Put in extra effort',()=>once('study',()=>{S.smarts=cl(S.smarts+rand(3,7));S.grades=cl(S.grades+rand(6,10));tell('Study',`You studied harder. Grades: ${S.grades}%.`)})],
+['🏃 Skip School','Take the day off',()=>once('skip',()=>{S.happy=cl(S.happy+8);S.grades=cl(S.grades-12);const c=Math.random()<.35;if(c)S.ppl.filter(p=>p.r=='Mother'||p.r=='Father').forEach(p=>p.v=cl(p.v-10));tell('Skipped',c?'You got caught. Your parents are angry.':'Nobody noticed.')})]])};
+const DILEMMAS=[['You broke your parent’s favourite mug while playing.',['Own up',{karma:8},'You admitted you broke the mug.'],['Blame the cat',{karma:-8,happy:3},'You blamed the cat.']],['Another child wants the toy you are holding.',['Share it',{karma:6,happy:3},'You shared your toy.'],['Hang on tight',{karma:-4},'You kept the toy.']],['You found the biscuit tin unguarded.',['Take one',{happy:8,karma:-3},'You helped yourself to a biscuit.'],['Ask first',{karma:5,smarts:2},'You asked politely for a biscuit.']]];
+function moments(){const a=S.age,last=S.n.split(' ')[1];
+if(a==0){const m=S.ppl.find(p=>p.r=='Mother'),f=S.ppl.find(p=>p.r=='Father');const month=rand(0,11),day=rand(1,28),signs=['Capricorn','Aquarius','Pisces','Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius'],cusp=[20,19,21,20,21,21,23,23,23,23,22,22],job=()=>any(['a baker','a nurse','a bus driver','a florist','a receptionist','a plumber']);
+say(`I was born in ${any(['a busy city hospital','a small seaside town','the back of a taxi','a quiet village'])}. The midwife said I made a dramatic entrance.`);
+say(`My birthday is ${['January','February','March','April','May','June','July','August','September','October','November','December'][month]} ${day}. I am ${/^A/.test(signs[day<cusp[month]?month:(month+1)%12])?'an':'a'} ${signs[day<cusp[month]?month:(month+1)%12]}.`);
+say(`My name is ${S.n}.`);[m,f].forEach(p=>{if(!p)return;kin(p);say(`My ${p.r.toLowerCase()} is ${p.n}, ${job()} (age ${p.off}).`)})}
+if(a==5&&!S.dropped)card('Education','🏫 Primary School','<p>You’re starting primary school.</p>',[['OK']]);
+if(a==11&&!S.dropped)card('Education','🏫 Secondary School','<p>You’re moving up to secondary school.</p>',[['OK']]);
+if(a>=3&&a<=7&&Math.random()<.4){const[q,...c]=any(DILEMMAS);card('Childhood','What will you do?',`<p>${q}</p>`,c.map(([l,ch,m])=>[l,()=>{for(const k in ch)S[k]=cl(S[k]+ch[k]);say(m)}]))}
+if(a>=3&&a<=10&&Math.random()<.25){const p={...peers(1)[0],r:'Friend',v:60,off:0},st=stats(p);card('Friend','🙂 New Friend',`<p>${p.n} wants to be your friend.</p>${bar('Looks',st.Looks)}${bar('Smarts',st.Smarts)}${bar('Craziness',st.Craziness)}`,[['Become friends',()=>{S.ppl.push(p);say(`You became friends with ${p.n}.`)}],['Not now']])}
+if(a>=3&&a<=9&&!S.pox&&Math.random()<.12){S.pox=1;S.sick.push(['Chicken Pox',5]);card('Health','🤒 Chicken Pox','<p>You’ve caught chicken pox. See a doctor or the school nurse.</p>',[['OK']]);say('You caught chicken pox.')}
+if(a>=1&&a<=12&&!S.half&&Math.random()<.05){S.half=1;const p={n:nm()+' '+last,r:'Sibling',v:65,born:a};kin(p);S.ppl.push(p);card('Family','👶 New Baby',`<p>Your family welcomed ${p.n}, your new half-sibling.</p>`,[['OK']]);say(`${p.n}, a new half-sibling, was born.`)}}
+const lastDraw=draw;draw=()=>{lastDraw();if(S.dead)return;if(S.dropped&&S.age<18&&!S.job&&!S.work&&!S.jail)$('sub').textContent='Unemployed';if(S.seen!==S.age){S.seen=S.age;moments();lastDraw()}};
+draw();
+</script>
+<style>
+button:active{transform:scale(.93)!important}
+nav button{transition:transform .2s cubic-bezier(.3,2,.5,1)}nav button:active{transform:translateY(-6px) scale(1.12)!important}
+#age{box-shadow:0 0 0 4px #ffffff66,0 4px 14px #0006}
+dialog.page h4{background:linear-gradient(90deg,#3b1f63,#b0307a)}
+.fx{position:fixed;z-index:99;pointer-events:none;margin:0;border:0;background:none;padding:0;font-weight:800;font-size:16px;overflow:visible}
+</style>
+<script>
+function tones(list,type='sine'){if(S.mute)return;try{ac??=new AudioContext();ac.resume();list.forEach(([from,to,at,len])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len*.7);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.22,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){}}
+const SFX={tap:()=>tones([[320,780,0,.09]]),card:()=>tones([[260,620,0,.11],[520,1040,.07,.13]]),close:()=>tones([[600,260,0,.1]]),age:()=>tones([[523,540,0,.12],[659,680,.07,.12],[784,800,.14,.12],[1047,1070,.21,.24]],'triangle'),coin:()=>tones([[988,990,0,.08],[1319,1325,.08,.25]],'square'),win:()=>tones([[523,525,0,.1],[784,790,.1,.1],[1047,1050,.2,.1],[1568,1580,.3,.35]],'triangle'),bad:()=>tones([[300,190,0,.18],[220,110,.14,.3]],'sawtooth')};
+sound=f=>{f<300?SFX.close():SFX.tap();navigator.vibrate?.(8)};
+const quiet=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// effects live in the top layer above open sheets
+function fx(text,x,y,frames,ms){if(quiet())return;const e=document.createElement('span');e.className='fx';e.textContent=text;e.style.left=x+'px';e.style.top=y+'px';([$('m'),$('d')].find(d=>d.open)||document.body).append(e);const r=e.getBoundingClientRect();e.style.left=2*x-r.left+'px';e.style.top=2*y-r.top+'px';e.animate(frames,{duration:ms,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove()}
+const confetti=()=>{for(let i=0;i<24;i++)fx(any(['🎉','⭐','✨','🎊']),innerWidth/2,innerHeight*.4,[{transform:'translate(0,0) scale(.4)'},{transform:`translate(${rand(-180,180)}px,${rand(-260,60)}px) scale(1.3)`,offset:.6},{transform:`translate(${rand(-200,200)}px,${rand(100,300)}px)`,opacity:0}],1200)};
+let was;
+const fxDraw=draw;draw=()=>{fxDraw();const now={n:S.n,v:[S.happy,S.health,S.smarts,S.looks,S.fame],c:S.cash,l:S.log.length};if(was&&was.n==now.n){const spans=$('stats').querySelectorAll('span:nth-child(3n)');now.v.forEach((v,i)=>{const d=v-was.v[i],r=spans[i]?.getBoundingClientRect();if(d&&r?.height&&!$('d').open)fx((d>0?'+':'')+d,r.left-20,r.top,[{color:d>0?'#23a04a':'#dc2626',transform:'scale(1.8)'},{color:d>0?'#23a04a':'#dc2626',transform:'translateY(-30px)',opacity:0}],1100)});if(now.c>was.c+1e-9){SFX.coin();$('cash').animate([{transform:'scale(1.5)'},{transform:'scale(1)'}],400)}const fresh=S.log.slice(was.l).join();if(/🏆|🎉|🚀|Hired|graduated|expecting|welcomed/.test(fresh)){confetti();SFX.win()}else if(/💣|arrested|prison|died|🤒/.test(fresh))SFX.bad()}was=now};
+const fxNext=next;next=()=>{const o=$('m').open;fxNext();if(!o&&$('m').open){SFX.card();[...$('m').querySelectorAll('button')].forEach((b,i)=>quiet()||b.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.7},{transform:'scale(1)'}],{duration:320,delay:180+i*70,fill:'backwards'}))}};
+const fxMenu=menu;menu=(...a)=>{const o=$('d').open;fxMenu(...a);if(!o&&$('d').open&&!quiet())[...$('d').querySelectorAll('button:not(.back),h4')].forEach((b,i)=>b.animate([{transform:'translateY(24px) scale(.94)',opacity:0},{transform:'translateY(-3px)',opacity:1,offset:.7},{transform:'none'}],{duration:330,delay:80+i*40,fill:'backwards'}))};
+const fxAge=ageUp;ageUp=()=>{SFX.age();navigator.vibrate?.(20);if(S.part&&!S.jail&&!S.dead){S.cash+=S.part[1]/1e6;S.earn=(S.earn||0)+S.part[1]}fxAge()};
+const gigs=()=>menu('Freelance Gigs',[['🐕 Walk dogs',20,80],['🍼 Babysit',40,150],['🍂 Rake leaves',15,60],['🎂 Party entertainer',60,300]].map(([l,a,b])=>[l,`${money(a/1e6)} to ${money(b/1e6)}`,()=>once('gig'+l,()=>{const x=rand(a,b);S.cash+=x/1e6;tell(l,`You earned ${money(x/1e6)}.`)})]));
+const parts=()=>menu('Part-Time Jobs',[['🍿 Cinema usher',6500],['☕ Café helper',7200],['📚 Library assistant',6000],['🎭 Theatre crew',8000]].map(([t,p])=>[t,money(p/1e6)+' a year',()=>{S.part=[t,p];tell('Hired!',`You got a part-time job: ${t.slice(t.indexOf(' ')+1)}.`,[['OK',shut]])}]));
+const oldJobs=jobs;jobs=()=>{if(S.jail||S.age<5)return oldJobs();const a=S.age,lock=(n,l,s,f)=>a<n?['~'+l,`From age ${n}`]:[l,s,f],you=[];
+if(student())you.push(['🏫 '+(S.uni?S.uni.major:'School'),bar('Grades',S.grades),school]);if(S.work)you.push(['💼 '+S.work.t,bar('Performance',S.work.perf),myJob]);if(S.job)you.push(['🎬 '+S.job.t,'Filming now',auditions]);if(S.part)you.push([S.part[0],'Part-time. Tap to quit',()=>{S.part=null;jobs()}]);
+menu('Job',[...(you.length?[['#You'],...you]:[]),['#All'],lock(12,'🧢 Freelance Gigs','Make some quick money',gigs),lock(16,'🕒 Part-Time Jobs','Hourly work',parts),lock(18,'📋 Full-Time Jobs',S.work?'Resign first':'Job listings',S.work?myJob:board),...(!S.uni&&!S.degree?[lock(18,'🏛️ University','Pick a major',uni)]:[]),lock(5,'🎭 Training','Lessons and drama school',train),lock(6,'🎬 Actor','Auditions and roles',auditions)])};
+draw();
+</script>
+<style>
+#log{background:var(--card);padding:4px 16px 16px}
+#log h3{margin:18px 0 2px;font-size:16px;font-weight:800;color:#b0307a}
+@media(prefers-color-scheme:dark){#log h3{color:#ff8fd0}}
+#log p,#log p.film{background:none;border:0;border-radius:0;padding:0;margin:0;font-size:15px;line-height:1.5}
+#log p.film{margin:6px 0}
+</style>
+<script>
+const NEWS=['A goat was elected honorary mayor of a town nearby.','The world’s longest sandwich was made, then eaten by seagulls.','Scientists announced that cats have been ignoring people on purpose.','A cinema nearby showed the same film for a whole week by mistake.','There was a national shortage of left socks.'];
+const diaryDraw=draw;draw=()=>{diaryDraw();if(!S.dead&&S.age>0&&S.news!==S.age){S.news=S.age;if(Math.random()<.2){say(any(NEWS));diaryDraw()}}$('log').querySelectorAll('h3').forEach(h=>h.textContent=h.textContent.replace(/^\D*(\d+)$/,(x,n)=>`Age ${n}`));$('log').scrollTop=1e9};
+draw();
+</script>
+<style>.credit{margin:0;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}</style>
+<script>
+career=()=>{menu('Filmography',Object.keys(S.con).map(i=>[`Quit ${FR[i].n}`,`${FR[i].len-S.con[i].next} films left. Costs fame`,()=>{delete S.con[i];S.done['f'+i]=1;gain('fame',-12,`You walked away from ${FR[i].n}.`)}]));
+$('d').insertAdjacentHTML('beforeend',`<h4>Oscars: ${S.wins}</h4>`+(S.films.length?S.films.slice().reverse():['No films yet.']).map(f=>`<p class="credit">${f}</p>`).join(''))};
+</script>
+<style>
+body:has(#d[open]) #log{overflow:hidden;visibility:hidden;touch-action:none}
+dialog.page{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+dialog::backdrop{touch-action:none}
+</style>
+</body></html>

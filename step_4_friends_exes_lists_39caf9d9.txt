@@ -1,0 +1,123 @@
+### Important Guardrails Before Coding
+* **Incremental Update Only:** Do **not** overwrite or rebuild Steps 1–3 (relationship roster, decay tick, legacy counters, family tree, or romance/children systems). Extend our existing entity and action systems to support `Friends`, `Best Friends`, `Enemies`, and `Exes`.
+* **Scope Boundary (Step 4 Only):** Focus **only** on Friend/Enemy transitions, social rank rules, Friend interactions (including the data arrays for Parties, Rumors, Pranks, and Video Channels), and Ex-partner interactions. Do not build the `Pet` system yet (that is Step 5).
+
+---
+
+### Why Step 4 Exists
+Outside of immediate family and romantic partners, a player's peer network provides dynamic social drama, age-gated milestone activities, and persistent rivals. Separating `Friends`, `Best Friends`, `Enemies`, and `Exes` lets the simulation track shifting loyalties, enforce realistic age-gap laws, and trigger long-term consequences like restraining orders or betrayal.
+
+### Requirements to Add/Update in Step 4:
+
+#### 1. Friend Acquisition, Rank Rules & Status Transitions (`Friend`, `Best Friend`, `Enemy`)
+* **What to build/update:**
+  * **Befriending & Fraternization Risk:** Allow players to befriend `Classmates`, `School Faculty`, `Co-Workers`, and `Supervisors` (plus random childhood friend offers even during infancy). Attempting to befriend authority figures (`Teachers`, `Supervisors`, `Military Officers` from `Enlisted` ranks or vice versa) checks `npc.professionalism` and `npc.coolness`—high professionalism or low coolness causes rejection even at high `relationship` levels, and military fraternization failures trigger a chain-of-command reprimand.
+  * **Single `Best Friend` Rule:** Only **one** NPC can hold the `Best Friend` status at a time. Accepting or offering `Best Friend` status to a new person automatically downgrades the previous `Best Friend` back to `Friend` and applies a `relationship` penalty to them. Getting rejected when offering `Best Friend` lowers `relationship`.
+  * **`Enemy` Escalation:** When a friendship's `relationship` drops to `0` (e.g., via betrayal, hooking up with their fling, or reporting them), or randomly via high `npc.craziness`, transition them to `Enemy` instead of simply removing them.
+  * **`Unfriend` Rule:** Removes a `Friend` from the roster. This is the **only** interaction unlocked when `player.age < 3`, and it is **disabled** for `Enemies`.
+* **Why it exists:** Creates meaningful social trade-offs—players can't make everyone their Best Friend without hurting feelings, and burned bridges turn into permanent Enemies.
+
+#### 2. Friend Interaction Suite & Age-Gap Legal Locks
+* **What to build/update:** Add these actions to `Friend` profiles (note: do **not** include `Ask for Money`, `Give Money`, or `Movie Theater` on Friend profiles):
+  * **`Ask Out` & `Hook Up` (Legal Age & Age-Gap Gates):**
+    * `Ask Out` converts a `Friend` into the active `Lover` (childhood school romances carry higher future breakup odds).
+    * `Hook Up` requires `player.age >= 16` and `npc.age >= 16`.
+    * **Strict Minor/Adult Lock:** Both `Ask Out` and `Hook Up` must be strictly blocked if one person is `< 18` and the other is `>= 18`.
+  * **`Party` (Weighted by Age & Craziness):** Selects an activity from the **Party Pool** (below) and logs the matching journal entry. High-intensity parties carry a chance of triggering alcohol addiction. Refused if `relationship` is low.
+  * **`Rumor` (`player.age >= 12`):** Selects a rumor from the **Rumor Pool** (below) and lowers `relationship`. NPC may retaliate by spreading a rumor back or physically assaulting the player.
+  * **`Prank` (`player.age >= 14`):** Selects a prank from the **Prank Pool** (below). Outcome depends on `npc.craziness` and `relationship` (appreciate, insult, or assault). NPCs can also trigger incoming pranks on the player (`Laugh It Off`, `Insult`, or `Assault`).
+  * **`Concert` & `Watch Videos`:** `Concert` pairs the friends with a randomized musical artist (refused if `relationship` is low). `Watch Videos` lets the player pick a creator from the **Creator Channel List** (below) and triggers an audio/visual celebration cue upon success.
+  * **`Visit` (Cross-Border Travel):** Enabled when `player.location.country != npc.location.country`, allowing the player to travel to visit them (and any other contacts living in that nation).
+* **Why it exists:** Gives friendships distinct, age-appropriate activities that evolve from childhood sleepovers and book fairs to adult nightclubs, pranks, and cross-country visits.
+
+#### 3. `Exes` Roster & Post-Breakup Interactions
+* **What to build/update:**
+  * **Populating `Exes`:** Move former partners here after a breakup, divorce, or partner death, as well as casual `Flings` who don't already hold another roster role (like `Co-Worker` or `Friend`). Deceased exes/flings sort to the bottom of the `Exes` list (and die silently without a popup notification).
+  * **Ex Actions:** Allow `Call/Text` (standard chat/compliment), `Gift`, `Explicit Text / Booty Call` (`Age >= 16`), and `Stalk` (`Age >= 16`, with an on-screen warning).
+  * **Consequences & Restraining Orders:** Ex-flings are easier to please than ex-lovers. Excessive bothering or stalking prompts the ex to file a **Restraining Order** (which angers any current `Lover` and locks contact, or can escalate to lethal retaliation from high-`craziness` exes). Interacting romantically with an ex—or accidentally sending an explicit text to a family member—triggers severe `relationship` penalties and partner arguments.
+* **Why it exists:** Ensures past romantic choices continue to echo throughout a character's life as potential temptations, messy drama, or legal hazards.
+
+---
+
+### 4. Structured Data Pools for Step 4
+
+#### A. Party Pool (`{ prompt, journal, minAge }`)
+* *(Child/Teen Friendly)*:
+  * "Forehead crushing juice boxes at your friend's birthday party" -> "I forehead crushed juice boxes at my friend's birthday party."
+  * "Getting lit at the school book fair together" -> "I had a blast at the school book fair with my friend."
+  * "Wearing your favorite pajamas to a sleepover party at your friend's house" -> "I wore my favorite pajamas to a sleepover party at my friend's house."
+  * "Going to a pizza party at your friend's house" -> "I crushed seven slices of pizza when I attended a pizza party at my friend's house."
+  * "Going to your friend's family holiday party and playing [console] games" -> "I played [console] games at my friend's family holiday party."
+* *(All Ages / Social)*:
+  * "Attending one of your friend's exclusive 'Let's Play' gaming parties" -> "I attended one of my best friend's exclusive 'Let's Play' gaming parties."
+  * "Attending your friend's family cookout" -> "I went to my friend's family cookout."
+  * "Dressing in full cosplay with your friend to attend Comic-Con's Anime Dance Bash" -> "My friend and I went to Comic-Con's Anime Dance Bash dressed in cosplay from head-to-toe."
+  * "Eating scones and sipping Earl Grey with your friend at an afternoon tea party" -> "My friend and I got our dunk on with some scones and a cuppa at an afternoon tea party."
+  * "Going to a costume party with your friend dressed as a [character]" -> "I had a blast dressing up as a [character] and going to a costume party with my friend."
+  * "Going to your friend's birthday bash to celebrate his/her existence" -> "I went to my friend's birthday bash to celebrate his/her life."
+  * "Going to your friend's father's wedding reception" -> "I went to my friend's father's wedding reception."
+  * "Going wedding crashing with your friend" -> "I went wedding crashing with my friend."
+  * "Going with your friend to celebrate his/her cousin's graduation party" -> "I enjoyed some celebratory cake with my friend at his/her cousin's graduation party."
+  * "Playing spin the bottle/suck and blow with others at a house party" -> "I went to a house party with my friend, in which we all played spin the bottle/suck and blow."
+  * "Wearing your sexiest swimsuit for some fun in the sun at a pool party" -> "My best friend and I both got second-degree sunburns when we spent several scantily clad hours baking under the sun at a pool party."
+  * "Attending your friend's crazy [Superhero] themed party at his/her house" -> "I attended my friend's [Superhero] themed party."
+* *(Adult / 18+ & High Craziness)*:
+  * "Attending an orgy with your friend and some of his/her saucy friends" -> "My friend and I rubbed elbows, amongst other things, with some of his/her wild friends."
+  * "Doing keg stands at an epic rager" -> "I impressed the entire crowd by doing a 30-second keg stand at an epic rager I attended with my friend."
+  * "Enjoying charcuterie and oaky reds at a wine tasting party with your friend" -> "My friend and I enjoyed some charcuterie and oaky reds at a wine tasting event with some of his/her sommelier homies."
+  * "Enjoying some libations at a cocktail party with your friend" -> "My friend and I drank some mint juleps that tickled our fancy at an elegant cocktail party."
+  * "Getting the inside scoop on a listening party for a new hip-hop album" -> "My friend and I attended an exclusive album listening party."
+  * "Going clubbing and popping bottles with your friend" -> "I went clubbing and popped bottles with my friend."
+  * "Going dancing at a rave with your friend" -> "My friend and I did some glow stick dancing when we partied all night at a rave."
+  * "Going out for some good conversation and cocktails with your friend" -> "I went out with my friend and enjoyed good conversation and strong cocktails."
+  * "Going to a holiday office party at your friend's work" -> "I got hammered and embarrassed myself at my friend's work party after drinking six glasses of spiked eggnog."
+  * "Going to a home party where the host presented and sold makeup products" -> "I felt obligated to buy a makeup product at a home party I attended with my friend, but I ended up purchasing three items because I loved them so much."
+  * "Going to a house party and playing beer pong with your friend" -> "My friend and I owned the beer pong scene at a house party we attended."
+  * "Going to a New Year's Eve gala at a swank nightclub" -> "My friend and I shared a midnight kiss when the clock struck midnight at a swank New Year's Eve event we attended."
+  * "Going to a raging tailgate party with your friend" -> "My friend and I indulged in an abundance of meats and beers at an epic pre-game tailgate party."
+  * "Going to a shindig to celebrate his/her friend's divorce" -> "My friend and I laughed, cried, and partied at a get-together celebrating his/her friend's freshly signed divorce papers."
+  * "Going to a toga party with your friend" -> "My friend and I got our Greek on at an awesome toga party."
+  * "Hobnobbing with the elite at a black-tie event" -> "My friend and I exchanged business cards with the elite at a black-tie event we attended."
+  * "Making it rain at the strip club with your friend" -> "I created a shower of money at the strip club with my friend."
+  * "Sipping Mai Tais and hula dancing at a luau with your friend" -> "My friend and I got a taste of the aloha spirit when we got lei'd at a luau."
+  * "Sipping martinis at a masquerade ball" -> "My friend and I sipped dirty martinis and tangoed with masked strangers at a masquerade ball."
+
+#### B. Rumor Pool (`strings`)
+* "Your friend compulsively touches everything he/she sees with both hands."
+* "Your friend drunkenly hooked up with [person] at a party once."
+* "Your friend has [phobia]."
+* "Your friend has not just one, but many venereal diseases."
+* "Your friend hates all genres of music and can't stand melodic tones."
+* "Your friend is addicted to [substance]."
+* "Your friend is a foreign undercover spy."
+* "Your friend is incredibly turned on by [object]."
+* "Your friend is the foreign prince that scammed hundreds of people out of their hard-earned cash."
+* "Your friend is turned on by the mere sight of a fictional fantasy groundskeeper."
+* "Your friend makes out with a photo of [person] every time he/she uses the restroom."
+* "Your friend's father said that he/she was the biggest mistake of his life."
+* "Your friend's mother fed him/her like a bird for years."
+* "Your friend's mother never loved him/her."
+* "Your friend thinks [food] is disgusting."
+* "Your friend won't let anyone see a picture of him/her without meticulously Photoshopping it first."
+
+#### C. Prank Pool (`strings`)
+* "Anonymously gifting your friend a delicious, caramel-dunked onion."
+* "Cutting out a cardboard silhouette of a [insect] and placing it on the inside of your friend's lamp shade."
+* "Dressing up in a slasher costume and scaring your friend when he/she left his/her house late at night."
+* "Giving your friend a plate of sandwich cookies, after replacing the sweet cream filling with toothpaste."
+* "Giving your friend a plate of oatmeal raisin cookies and telling them they were chocolate chip."
+* "Hiding three of your friend's things, but telling him/her you hid four."
+* "Licking the flavoring off all of your friend's [chips] and then putting them back in the bag."
+* "Pantsing your friend in front of his/her other friends."
+* "Posting an advertisement online for free purebred golden retriever puppies using your friend's name and phone number."
+* "Putting tacks in your friend's shoes."
+* "Replacing the deodorant in your friend's deodorant stick with cream cheese."
+* "Replacing your friend's family photos with a variety of different pictures of yourself."
+* "Sending your friend a secret glitter bomb package that blew up in his/her face."
+* "Setting [number] separate alarms on your friend's phone for a couple hours before he/she needs to wake up."
+* "Signing your friend up for a subscription to '[Name]' magazine."
+* "Stealing your friend's lawn ornament and placing it in your garden."
+* "Toilet papering your friend's house."
+
+#### D. Creator Channel Pool (`strings`)
+["Annika Osterlund", "Aphmau", "AyChristeneGames", "AzzyLand", "Bijuu Mike", "Call Me Kevin", "CaptainSauce", "Carmen King", "Clare Siobhan", "Danny Jesden", "DanTDM", "Dariya Rain", "Deligracy", "Dois Marmotas", "Drae", "Drew Durnil", "Fernanfloo", "FlyGunCZ", "funBABE", "Gloom", "HaleyJean ASMR", "iamSanna", "iHasCupquake", "ItsFunneh", "Jacksepticeye", "Jelly", "jennxpenn", "Joey Graceffa", "Jr e Mi", "Kelsey Impicciche", "Kwebbelkop", "Kubz Scouts", "Lavender Towne", "LaurenzSide", "LazarBeam", "lonniedos", "LubaTV", "Lucas", "MacNcheeseP1z", "Markiplier", "MattShea", "MaxPalaro", "MxR Plays", "O Jean Luca", "oompaville", "Oyun Konsolu", "PewDiePie", "Plumbella", "Razzbowski", "Simplynessa15", "SSSniperWolf", "SSundee", "T3ddy", "Tanya Bregar", "TheOrionSound", "VanossGaming", "Vixella", "windy31", "Yammy", "ZaiLetsPlay"]

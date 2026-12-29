@@ -1,0 +1,39 @@
+### Important Guardrails Before Coding
+* **Incremental Update Only:** Do **not** overwrite or rebuild Steps 1–4 (relationship roster, decay tick, legacy counters, family tree, romance/children, or friends/exes). Extend our existing entity and roster system to support `Pets` and `Late Pets`.
+* **Scope Boundary (Step 5 Only):** Focus **only** on the `Pet` entity profile, care/training interactions, attack/craziness risk mechanics, family vs. personal ownership rules, and orphanage/generational persistence rules. Do not build universal human social actions (`Compliment`, `Gift`, `Assault`, etc.) yet—those will be plugged in next.
+
+---
+
+### Why Step 5 Exists
+Pets add emotional attachment, household unpredictability, and unique risk-reward mechanics to the Relationship tab. Unlike human NPCs, animals cannot hold conversations or form romantic bonds; instead, they require active caretaking (`Health` and `Happiness`), react instinctually based on their `Craziness` stat, and interact differently with family inheritance and child welfare systems.
+
+### Requirements to Add/Update in Step 5:
+
+#### 1. Pet Profile Schema & Stat Bars (`0–100`)
+* **What to build/update:** Create a `Pet` entity profile variant displayed under the `Pets` category in the Relationships tab.
+  * **Metadata Fields:** `Name`, `Species / Breed` (e.g., Dog, Cat, Horse, Exotic Animal), `Gender`, `Age`, `Ownership Type` (`Personal` vs. `Family`), and `Active Conditions` (illnesses/injuries).
+  * **5 Visible Stat Bars (`0–100` with standard Green/Orange/Red thresholds):**
+    * `Relationship` (affinity with the player)
+    * `Health` (governs illness and lifespan)
+    * `Happiness` (governs mood and cooperation)
+    * `Craziness` (governs aggression, obedience, and attack probability)
+    * `Smartness` (governs training success)
+* **Why it exists:** Gives players clear feedback on whether a pet is thriving, sick, or dangerously volatile without using human stats like `Looks` or `Money`.
+
+#### 2. Pet Care, Training & Behavioral Risk Mechanics
+* **What to build/update:** Replace standard human social buttons on `Pet` profiles with animal-specific actions (`Feed/Treat`, `Walk/Play`, `Bathe`, `Train`, `Vet`, `Sell/Release`):
+  * **Care & Cooperation Odds:** Positive care (`Walk/Play`, `Treat`, `Vet`) boosts `Relationship` and `Happiness`. However, pets with **high `Craziness`** or **very low `Health` (sick)** have sharply reduced cooperation odds and are much harder to please.
+  * **Misbehavior Events:** Trigger occasional pet misbehavior popups (e.g., chewing furniture, making a mess, acting aggressive) with 4 player responses: `Yell at Them`, `Train Them`, `Do Nothing`, or `Reward Behavior`.
+  * **Pet Attack Trigger:** Disciplining a misbehaving pet (such as yelling) or attempting to `Bathe` an uncooperative pet carries an RNG attack check scaled by `pet.craziness` (exotic animals carry higher base lethality/injury risk). Attacks damage `player.health`, drop `relationship`, and can trigger a `Lover` argument if the pet attacks the player's partner.
+* **Why it exists:** Balances the happiness boost of owning pets with genuine physical risk—making high-craziness or exotic animals a calculated gamble.
+
+#### 3. Ownership, Inheritance & Orphanage Seizure Rules
+* **What to build/update:** Enforce exact lifecycle rules for how pets enter and exit the player's roster:
+  * **Personal vs. Family Pets:**
+    * Pets already owned by the household at birth (or adopted by parents without being gifted to the player) are flagged as **`Family Pets`**.
+    * Pets bought by the player, gifted to the player by parents, or adopted at the player's request are flagged as **`Personal Pets`**.
+    * **Death Journal Distinction:** When a `Family Pet` dies, log `"The family [species], [Name], died at the age of [age]."` When a `Personal Pet` dies, log `"Your [species], [Name], died at the age of [age]."` Both appear as `"Your [species]"` in the **`Late Pets`** archive.
+  * **No Generational Inheritance:** If the player dies and continues playing as their child (regardless of the child's age), do **not** transfer the parent's `Pets` to the child's roster.
+  * **Orphanage Seizure Rule:** If both parents die while the player is a minor and the player is sent to an orphanage, **permanently remove all active `Pets`** from the roster (seized by animal control). Do not restore them after leaving the orphanage, and do not list them in `Late Pets` unless they died beforehand.
+  * **Kidnapping Presumption:** If a pet is kidnapped and never recovered, mark it as `Presumed Dead` and move it to `Late Pets`.
+* **Why it exists:** Maintains strict narrative consistency across childhood tragedies, family dynamics, and multi-generational playthroughs.
